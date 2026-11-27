@@ -8,6 +8,7 @@ dependencies = [
     "boto3>=1.44.9",
     "chardet<6",
     "click>=8.1.8",
+    "httpx>=0.28.1",
     "pandas>=2.2.3",
     "pyjstat>=2.4.0",
     "python-dotenv>=1.2.4",
