@@ -1,12 +1,13 @@
 import json
 import shutil
+from pathlib import Path
 
 import pandas as pd
 import requests
-from config import CONFIG, logger, source_dir
+from config import CONFIG, logger
 from pyjstat import pyjstat
 
-OUTPUT_DIR = source_dir(CONFIG, "eurostat")
+OUTPUT_DIR: Path = CONFIG.input_sources / CONFIG.eurostat.output_dir
 
 
 # ---------------------------------------------------------

@@ -2,15 +2,17 @@ import io
 import shutil
 import sys
 import zipfile
+from http import HTTPStatus
+from pathlib import Path
 
 import requests
-from config import CONFIG, logger, source_dir
+from config import CONFIG, logger
 
 # ---------------------------------------------------------
 # PARAMÈTRES (load_source/config.yaml, instance partagée de config.py)
 # ---------------------------------------------------------
-OUTPUT_DIR = source_dir(CONFIG, "CITES")
-OUTPUT_DIR_TEMP = CONFIG.input_sources / "CITES" / "temp"
+OUTPUT_DIR: Path = CONFIG.input_sources / CONFIG.cites.output_dir
+OUTPUT_DIR_TEMP: Path = OUTPUT_DIR.parent / "temp"
 
 
 def restore_and_exit(message):
@@ -22,6 +24,8 @@ def restore_and_exit(message):
     sys.exit(1)
 
 
+logger.info("📥 Téléchargement de l'archive CITES depuis %s", CONFIG.cites.url_archive)
+
 # Déplace le fichier temporairement
 # TO DO : historiser dans dbt_ETM\\input_sources\\CITES\\archive
 if OUTPUT_DIR.exists():
@@ -29,7 +33,7 @@ if OUTPUT_DIR.exists():
 
 # Téléchargement
 response = requests.get(CONFIG.cites.url_archive, timeout=30)
-if response.status_code != 200:
+if response.status_code != HTTPStatus.OK:
     restore_and_exit(f"❌ Erreur lors du téléchargement (code {response.status_code})")
 
 # Vérifie que le contenu téléchargé est bien un zip valide

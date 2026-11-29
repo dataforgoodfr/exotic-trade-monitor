@@ -2,13 +2,10 @@
 Configuration mutualisée des scripts load_source.
 
 Deux natures de config, toutes deux validées par pydantic :
-- load_source/config.yaml (commité) : URLs, chemins et tuning des sources,
-  chargé et validé par load_config(), exposé via l'instance partagée `cfg`.
+- load_source/config.yaml: URLs, chemins des sources,
+  chargé et validé par load_config(), exposé via l'instance partagée `CONFIG`.
 - .env (ignoré par git, documenté par .env.template) : secrets et variables
-  d'extraction, chargés par des classes BaseSettings (une par source).
-
-Une valeur manquante ou mal typée lève une erreur claire avant tout
-téléchargement.
+  d'extraction
 """
 
 import logging
@@ -40,6 +37,7 @@ if not logger.handlers:
 class IucnConfig(BaseModel):
     base_url: str
     output_file: str
+    output_dir: Path
     max_concurrency: int
     min_interval: float
     batch_size: int
@@ -47,6 +45,7 @@ class IucnConfig(BaseModel):
 
 class CitesConfig(BaseModel):
     url_archive: str
+    output_dir: Path
 
 
 class EurostatConfig(BaseModel):
@@ -57,6 +56,7 @@ class EurostatConfig(BaseModel):
     freq: str
     time: list[str]
     indicator: str
+    output_dir: Path
 
 
 class LoadConfig(BaseModel):
@@ -74,26 +74,22 @@ def load_config() -> LoadConfig:
     return LoadConfig.model_validate(data)
 
 
-def source_dir(cfg: LoadConfig, source: str) -> Path:
-    """Dossier des données courantes d'une source (convention last_version)."""
-    return cfg.input_sources / source / "last_version"
-
-
 # ---------------------------------------------------------
-# VARIABLES D'ENV (.env / environnement, préfixe IUCN_)
+# VARIABLES D'ENV (.env / environnement, noms explicites par champ)
 # ---------------------------------------------------------
-class IucnSettings(BaseSettings):
-    """Variables d'extraction IUCN, lues depuis l'environnement puis .env.
+class Settings(BaseSettings):
+    """Variables du fichier .env, lues depuis l'environnement puis .env.
 
-    IUCN_API_TOKEN : requis (secret, jamais loggé).
-    IUCN_MAX_SPECIES : facultatif, limite le run aux N premiers taxons
-    (tests) ; absent = extraction complète.
+    Une classe générique pour toutes les sources ; chaque champ porte le
+    nom de sa variable d'env via validation_alias.
     """
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env", extra="ignore", populate_by_name=True
+    )
 
-    api_token: SecretStr = Field(min_length=1)
-    max_species: int | None = None
+    iucn_api_token: SecretStr = Field(min_length=1, validation_alias="IUCN_API_TOKEN")
 
 
 CONFIG: LoadConfig = load_config()
+SETTINGS: Settings = Settings()
