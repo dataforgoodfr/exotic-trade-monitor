@@ -63,7 +63,11 @@ Pour le moment : pour charger les données en local il faut exécuter les script
 ```bash
 uv run load_source/cites.py
 uv run load_source/eurostat.py
+uv run load_source/iucn.py
 ```
+
+Les paramètres des sources (URLs, tuning) sont centralisés dans `load_source/config.yaml`.
+Les secrets et variables d'extraction (ex : `IUCN_API_TOKEN`) se mettent dans un fichier `.env` à la racine, en copiant `.env.template` — le script IUCN le lit automatiquement, pas besoin de `--env-file`.
 
 ## Transformation des données
 

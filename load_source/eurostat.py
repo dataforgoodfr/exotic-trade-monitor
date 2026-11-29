@@ -16,9 +16,13 @@ FREQ = "A"  # "A" = annuel, "M" = mensuel
 # TIME = "2023"                        # Année (ou "2023-01" si FREQ="M")
 TIME = ["2021", "2022", "2023", "2024", "2025"]
 INDICATOR = "VALUE_IN_EUROS"  # ou "QUANTITY_IN_KG"
+from config import load_config, source_dir
 
-BASE_URL = "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409"
-OUTPUT_DIR = Path("dbt_ETM/input_sources/eurostat/last_version")
+# ---------------------------------------------------------
+# PARAMÈTRES (load_source/config.yaml)
+# ---------------------------------------------------------
+cfg = load_config()
+OUTPUT_DIR = source_dir(cfg, "eurostat")
 
 
 # ---------------------------------------------------------
@@ -28,14 +32,14 @@ def fetch_comext_data(product, flow):
     params = {
         "format": "JSON",
         "lang": "FR",
-        "freq": FREQ,
-        "reporter": REPORTER,
-        "time": TIME,
+        "freq": cfg.eurostat.freq,
+        "reporter": cfg.eurostat.reporter,
+        "time": cfg.eurostat.time,
         "flow": flow,
         "product": product,
-        "indicators": INDICATOR,
+        "indicators": cfg.eurostat.indicator,
     }
-    response = requests.get(BASE_URL, params=params, timeout=60)
+    response = requests.get(cfg.eurostat.base_url, params=params,timeout=60)
     response.raise_for_status()
     return response.json()
 
@@ -55,8 +59,8 @@ def parse_jsonstat(data, product, flow):
 # ---------------------------------------------------------
 all_data = []
 
-for product in PRODUCTS:
-    for flow in FLOWS:
+for product in cfg.eurostat.products:
+    for flow in cfg.eurostat.flows:
         print(f"Récupération : produit={product}, flow={flow}...")
         try:
             raw = fetch_comext_data(product, flow)

@@ -10,6 +10,17 @@ url_archive = "https://trade.cites.org/fr/cites_trade/download_db"
 OUTPUT_DIR = Path("dbt_ETM/input_sources/CITES/last_version")
 OUTPUT_DIR_TEMP = Path("dbt_ETM/input_sources/CITES/temp")
 
+import requests
+
+from config import load_config, source_dir
+
+# ---------------------------------------------------------
+# PARAMÈTRES (load_source/config.yaml)
+# ---------------------------------------------------------
+cfg = load_config()
+OUTPUT_DIR = source_dir(cfg, "CITES")
+OUTPUT_DIR_TEMP = cfg.paths.input_sources / "CITES" / "temp"
+
 
 def restore_and_exit(message):
     print(message)

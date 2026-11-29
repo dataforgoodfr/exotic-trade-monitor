@@ -1,0 +1,24 @@
+# Configuration mutualisée des scripts load_source.
+# Chargée et validée par load_source/config.py.
+
+paths:
+  input_sources: dbt_ETM/input_sources
+
+iucn: # load_source/iucn.py
+  base_url: https://api.iucnredlist.org/api/v4
+  output_file: iucn_species.csv
+  max_concurrency: 3 # requêtes simultanées max
+  min_interval: 0.85 # secondes entre requêtes (~70 req/min, sous la limite 429)
+  batch_size: 50 # taille des lots de sauvegarde incrémentale
+
+cites: # load_source/cites.py
+  url_archive: https://trade.cites.org/fr/cites_trade/download_db
+
+eurostat: # load_source/eurostat.py
+  base_url: https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409
+  reporter: FR
+  products: ["01", "0301"] # chapitre 01 + position 0301
+  flows: ["1", "2"] # 1 = Import, 2 = Export
+  freq: A # "A" = annuel, "M" = mensuel
+  time: ["2021", "2022", "2023", "2024", "2025"]
+  indicator: VALUE_IN_EUROS # ou QUANTITY_IN_KG
