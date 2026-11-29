@@ -1,10 +1,9 @@
 # Configuration mutualisée des scripts load_source.
 # Chargée et validée par load_source/config.py.
 
-paths:
-  input_sources: dbt_ETM/input_sources
+input_sources: dbt_ETM/input_sources
 
-iucn: # load_source/iucn.py
+iucn:
   base_url: https://api.iucnredlist.org/api/v4
   output_file: iucn_species.csv
   max_concurrency: 3 # requêtes simultanées max

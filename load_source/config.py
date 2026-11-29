@@ -1,9 +1,9 @@
 """
 Configuration mutualisée des scripts load_source.
 
-Deux natures de config, toutes deux validées par pydantic au lancement :
+Deux natures de config, toutes deux validées par pydantic :
 - load_source/config.yaml (commité) : URLs, chemins et tuning des sources,
-  chargé et validé par load_config().
+  chargé et validé par load_config(), exposé via l'instance partagée `cfg`.
 - .env (ignoré par git, documenté par .env.template) : secrets et variables
   d'extraction, chargés par des classes BaseSettings (une par source).
 
@@ -11,6 +11,7 @@ Une valeur manquante ou mal typée lève une erreur claire avant tout
 téléchargement.
 """
 
+import logging
 from pathlib import Path
 
 import yaml
@@ -20,16 +21,23 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 CONFIG_FILE = Path(__file__).parent / "config.yaml"
 
 
+logger = logging.getLogger("loader")
+logger.setLevel(logging.INFO)
+logger.propagate = False
+if not logger.handlers:
+    _handler = logging.StreamHandler()
+    _handler.setFormatter(
+        logging.Formatter("%(asctime)s | %(levelname)s | %(message)s", "%H:%M:%S")
+    )
+    logger.addHandler(_handler)
+
+
 # ---------------------------------------------------------
 # CONTENU TYPÉ DE config.yaml
 # ---------------------------------------------------------
-class Paths(BaseModel):
-    input_sources: Path
 
 
 class IucnConfig(BaseModel):
-    """Tuning de l'extraction IUCN (aucun secret ici, voir IucnSettings)."""
-
     base_url: str
     output_file: str
     max_concurrency: int
@@ -54,7 +62,7 @@ class EurostatConfig(BaseModel):
 class LoadConfig(BaseModel):
     """Contenu validé de load_source/config.yaml."""
 
-    paths: Paths
+    input_sources: Path
     iucn: IucnConfig
     cites: CitesConfig
     eurostat: EurostatConfig
@@ -68,7 +76,7 @@ def load_config() -> LoadConfig:
 
 def source_dir(cfg: LoadConfig, source: str) -> Path:
     """Dossier des données courantes d'une source (convention last_version)."""
-    return cfg.paths.input_sources / source / "last_version"
+    return cfg.input_sources / source / "last_version"
 
 
 # ---------------------------------------------------------
@@ -82,9 +90,10 @@ class IucnSettings(BaseSettings):
     (tests) ; absent = extraction complète.
     """
 
-    model_config = SettingsConfigDict(
-        env_prefix="IUCN_", env_file=".env", extra="ignore"
-    )
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     api_token: SecretStr = Field(min_length=1)
     max_species: int | None = None
+
+
+CONFIG: LoadConfig = load_config()
