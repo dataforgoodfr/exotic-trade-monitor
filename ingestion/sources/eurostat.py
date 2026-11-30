@@ -1,37 +1,42 @@
 import json
-from pathlib import Path
 import shutil
+from datetime import datetime
+
 import pandas as pd
 import requests
 from pyjstat import pyjstat
-from datetime import datetime
+
+from ingestion import INPUT_SOURCES_DIR
+
 
 # N dernières années + année en cours
-def compute_years(nb_years):
+def compute_years(nb_years: int) -> list[str]:
     current = datetime.now().year
     return [str(y) for y in range(current - nb_years + 1, current + 1)]
+
 
 # ---------------------------------------------------------
 # PARAMÈTRES
 # ---------------------------------------------------------
-REPORTER = "FR"                      # France
-PRODUCTS = ["01", "0301"]            # Chapitre 01 + position 0301
-FLOWS = ["1", "2"]                   # 1 = Import, 2 = Export
-FREQ = "A"                        # "A" = annuel, "M" = mensuel
-#dernieres 5 annees
+REPORTER = "FR"  # France
+PRODUCTS = ["01", "0301"]  # Chapitre 01 + position 0301
+FLOWS = ["1", "2"]  # 1 = Import, 2 = Export
+FREQ = "A"  # "A" = annuel, "M" = mensuel
+# dernieres 5 annees
 TIME = compute_years(5)
-INDICATOR = "VALUE_IN_EUROS"         # ou "QUANTITY_IN_KG"
+INDICATOR = "VALUE_IN_EUROS"  # ou "QUANTITY_IN_KG"
 
 BASE_URL = "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409"
-OUTPUT_DIR = Path("dbt_ETM/input_sources/eurostat/last_version")
-ARCHIVE_DIR = Path("dbt_ETM/input_sources/eurostat/archive")
+OUTPUT_DIR = INPUT_SOURCES_DIR / "eurostat" / "last_version"
+ARCHIVE_DIR = INPUT_SOURCES_DIR / "eurostat" / "archive"
 
 
 # ---------------------------------------------------------
 # RÉCUPÉRATION DES DONNÉES
 # ---------------------------------------------------------
-
-def fetch_comext_data(product, flow, years, reporter, freq, indicator):
+def fetch_comext_data(
+    product: str, flow: str, years: list[str], reporter: str, freq: str, indicator: str
+) -> dict:
     params = {
         "format": "JSON",
         "lang": "FR",
@@ -47,7 +52,7 @@ def fetch_comext_data(product, flow, years, reporter, freq, indicator):
     return response.json()
 
 
-def parse_jsonstat(data, product, flow):
+def parse_jsonstat(data: dict, product: str, flow: str) -> pd.DataFrame:
     """Parse une réponse JSON-stat en DataFrame tidy."""
     dataset = pyjstat.Dataset.read(json.dumps(data))
     df = dataset.write("dataframe")
@@ -58,10 +63,11 @@ def parse_jsonstat(data, product, flow):
         df["api_updated"] = data.get("updated")
     return df
 
+
 # ---------------------------------------------------------
 # PROGRAMME PRINCIPAL
 # ---------------------------------------------------------
-def main():
+def run() -> None:
     # Utilisé pour ajouter la date d'extraction dans le jeu de données
     extracted_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
@@ -85,13 +91,13 @@ def main():
     # CONSOLIDATION ET EXPORT
     # ---------------------------------------------------------
 
-    # Ne pas enregistrer CSV si erreur dans la réponse API 
+    # Ne pas enregistrer CSV si erreur dans la réponse API
     if all_data and not failures:
         final_df = pd.concat(all_data, ignore_index=True)
         # Ajouter une colonne avec la date d'extraction dans le jeu de données (heure locale pas de l'API)
         final_df["extracted_at"] = extracted_at
-        
-        # Historise dans dbt_ETM\\input_sources\\eurostat\\archive
+
+        # Historise dans dbt_ETM/input_sources/eurostat/archive
         if OUTPUT_DIR.exists():
             ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
             stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -105,11 +111,14 @@ def main():
             output_file,
             index=False,
             sep=",",
-            encoding="utf-8-sig"   # utf-8-sig évite les soucis d'accents dans Excel/SQL
+            encoding="utf-8-sig",  # utf-8-sig évite les soucis d'accents dans Excel/SQL
         )
         print("✅ Export terminé : commerce_france_NC01_0301.csv")
     else:
-        print(f"Export annulé. Échecs : {failures}" if failures else "Aucune donnée récupérée.")
+        print(
+            f"Export annulé. Échecs : {failures}" if failures else "Aucune donnée récupérée."
+        )
+
 
 if __name__ == "__main__":
-    main()
+    run()

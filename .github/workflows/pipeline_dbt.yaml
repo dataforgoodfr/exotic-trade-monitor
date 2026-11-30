@@ -21,6 +21,8 @@ jobs:
   validate-dbt:
     name: Validate dbt project structure, download csv inputs and test dbt pipeline
     runs-on: ubuntu-latest
+    env:
+      UV_NO_SYNC: "1"
 
     steps:
       - name: Checkout repo
@@ -34,30 +36,29 @@ jobs:
       - name: Install and sync uv
         run: |
           pip install uv
-          uv sync
+          uv sync --no-default-groups --group dbt --group dev
 
-# TO BE REPLACE by pipeline_extract.yaml
-# Une pipeline indépendante pour le changement des données depuis internet
-# Pour ne pas lancer tous les appels API et téléchargement à chaque PR/push
-# Les données sont chargées et stockées dans clever cloud
+      # TO BE REPLACE by pipeline_extract.yaml
+      # Une pipeline indépendante pour le changement des données depuis internet
+      # Pour ne pas lancer tous les appels API et téléchargement à chaque PR/push
+      # Les données sont chargées et stockées dans clever cloud
       - name: Download inputs
         run: |
-          uv run load_source/cites.py
-          uv run load_source/eurostat.py
+          uv run ingest
 
-# TO DO : on charge les données pour pouvoir les ingérer
-# Voir si on peut pas lire directement les dossiers sur clever cloud avec dbt dans la configuration des sources
-# Utiliser load_source\cites_with_storage.py et supprimer l'étape précédente 
-#      - name: Download pipeline - inputs from clever cloud
-#        run: |
-#          uv run python download_inputs.py 
+      # TO DO : on charge les données pour pouvoir les ingérer
+      # Voir si on peut pas lire directement les dossiers sur clever cloud avec dbt dans la configuration des sources
+      # Utiliser load_source\cites_with_storage.py et supprimer l'étape précédente
+      #      - name: Download pipeline - inputs from clever cloud
+      #        run: |
+      #          uv run python download_inputs.py
 
       - name: SQLFluff lint
         run: |
-          uv run pre-commit run sqlfluff-lint --all-files 
+          uv run pre-commit run sqlfluff-lint --all-files
 
       - name: Execute dbt commande - run/test/docs
-# Ne fonctionne pas avec pre-commit sur github - à creuser
+        # Ne fonctionne pas avec pre-commit sur github - à creuser
         run: |
           cd dbt_ETM
           uv run dbt deps
@@ -68,18 +69,17 @@ jobs:
 
       - name: dbt checks
         run: |
-          uv run pre-commit run check-model-has-properties-file --hook-stage manual  --all-files 
+          uv run pre-commit run check-model-has-properties-file --hook-stage manual  --all-files
           uv run pre-commit run check-model-has-description --hook-stage manual  --all-files
-          uv run pre-commit run check-model-columns-have-desc --hook-stage manual  --all-files 
-          uv run pre-commit run check-model-has-all-columns --hook-stage manual  --all-files 
-
-#          uv run pre-commit run --hook-stage manual  --all-files
-##         uv run pre-commit run --hook-stage manual --from-ref origin/main --to-ref HEAD
+          uv run pre-commit run check-model-columns-have-desc --hook-stage manual  --all-files
+          uv run pre-commit run check-model-has-all-columns --hook-stage manual  --all-files
+      #          uv run pre-commit run --hook-stage manual  --all-files
+      ##         uv run pre-commit run --hook-stage manual --from-ref origin/main --to-ref HEAD
 
       - name: Upload DuckDb file to CC storage
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.CELLAR_KEY_ID }}
-          AWS_ACCESS_KEY_SECRET: ${{ secrets.CELLAR_KEY_SECRET }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CELLAR_KEY_SECRET }}
           AWS_DEFAULT_REGION: par
           AWS_REQUEST_CHECKSUM_CALCULATION: when_required
           AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
