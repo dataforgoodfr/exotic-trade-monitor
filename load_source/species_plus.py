@@ -14,12 +14,12 @@
 #
 # À lancer depuis la racine du dépôt : uv run load_source/species_plus.py
 
-import io
-import os
-import json
 import gzip
-import shutil
+import io
+import json
 import logging
+import os
+import shutil
 from pathlib import Path
 
 import pandas as pd
@@ -37,39 +37,100 @@ API_URL = "https://api.speciesplus.net/api/v1/downloads/latest"
 # Une table par nom ci-dessous (préfixe "tb_").
 # Les clés du taxon dont la valeur est une liste, puis les deux tables
 # remplies depuis les distributions (références et tags de chaque distribution).
-LIST_KEYS = ["synonyms", "accepted_names", "common_names", "cites_listings",
-             "eu_listings", "eu_decisions", "distributions", "references",
-             "distribution_references", "distribution_tags"]
+LIST_KEYS = [
+    "synonyms",
+    "accepted_names",
+    "common_names",
+    "cites_listings",
+    "eu_listings",
+    "eu_decisions",
+    "distributions",
+    "references",
+    "distribution_references",
+    "distribution_tags",
+]
 
 # Colonnes attendues pour chaque table (toujours les mêmes, dans le même ordre)
 # Toutes les tables filles commencent par taxon_concept_id (clé vers tb_taxon_concepts)
 COLUMNS = {
-    "tb_taxon_concepts": ['id', 'full_name', 'author_year', 'rank', 'name_status', 'updated_at', 'active',
-                          'cites_listing', 'eu_listing', 'higher_taxa_kingdom', 'higher_taxa_phylum',
-                          'higher_taxa_class', 'higher_taxa_order', 'higher_taxa_family'],
-    "tb_accepted_names": ['taxon_concept_id', 'id', 'full_name', 'author_year', 'rank'],
-    "tb_synonyms": ['taxon_concept_id', 'id', 'full_name', 'author_year', 'rank'],
-    "tb_common_names": ['taxon_concept_id', 'name', 'language'],
-    "tb_cites_listings": ['taxon_concept_id', 'id', 'is_current', 'appendix', 'change_type', 'effective_at',
-                          'annotation', 'party_iso_code2', 'party_name', 'party_type',
-                          'hash_annotation_symbol', 'hash_annotation_note'],
-    "tb_eu_listings": ['taxon_concept_id', 'id', 'is_current', 'annex', 'change_type', 'effective_at',
-                       'annotation', 'hash_annotation_symbol', 'hash_annotation_note',
-                       'party_iso_code2', 'party_name', 'party_type'],
-    "tb_eu_decisions": ['taxon_concept_id', 'id', 'notes', 'start_date', 'is_current',
-                        'eu_decision_type_name', 'eu_decision_type_description', 'eu_decision_type_type',
-                        'geo_entity_iso_code2', 'geo_entity_name', 'geo_entity_type',
-                        'start_event_name', 'start_event_date', 'start_event_url',
-                        'source_code', 'source_name', 'term_code', 'term_name'],
-    "tb_distributions": ['taxon_concept_id', 'id', 'iso_code2', 'name', 'type'],
-    "tb_distribution_references": ['taxon_concept_id', 'distribution_id', 'reference'],
-    "tb_distribution_tags": ['taxon_concept_id', 'distribution_id', 'tag'],
-    "tb_references": ['taxon_concept_id', 'id', 'citation', 'is_standard'],
+    "tb_taxon_concepts": [
+        "id",
+        "full_name",
+        "author_year",
+        "rank",
+        "name_status",
+        "updated_at",
+        "active",
+        "cites_listing",
+        "eu_listing",
+        "higher_taxa_kingdom",
+        "higher_taxa_phylum",
+        "higher_taxa_class",
+        "higher_taxa_order",
+        "higher_taxa_family",
+    ],
+    "tb_accepted_names": ["taxon_concept_id", "id", "full_name", "author_year", "rank"],
+    "tb_synonyms": ["taxon_concept_id", "id", "full_name", "author_year", "rank"],
+    "tb_common_names": ["taxon_concept_id", "name", "language"],
+    "tb_cites_listings": [
+        "taxon_concept_id",
+        "id",
+        "is_current",
+        "appendix",
+        "change_type",
+        "effective_at",
+        "annotation",
+        "party_iso_code2",
+        "party_name",
+        "party_type",
+        "hash_annotation_symbol",
+        "hash_annotation_note",
+    ],
+    "tb_eu_listings": [
+        "taxon_concept_id",
+        "id",
+        "is_current",
+        "annex",
+        "change_type",
+        "effective_at",
+        "annotation",
+        "hash_annotation_symbol",
+        "hash_annotation_note",
+        "party_iso_code2",
+        "party_name",
+        "party_type",
+    ],
+    "tb_eu_decisions": [
+        "taxon_concept_id",
+        "id",
+        "notes",
+        "start_date",
+        "is_current",
+        "eu_decision_type_name",
+        "eu_decision_type_description",
+        "eu_decision_type_type",
+        "geo_entity_iso_code2",
+        "geo_entity_name",
+        "geo_entity_type",
+        "start_event_name",
+        "start_event_date",
+        "start_event_url",
+        "source_code",
+        "source_name",
+        "term_code",
+        "term_name",
+    ],
+    "tb_distributions": ["taxon_concept_id", "id", "iso_code2", "name", "type"],
+    "tb_distribution_references": ["taxon_concept_id", "distribution_id", "reference"],
+    "tb_distribution_tags": ["taxon_concept_id", "distribution_id", "tag"],
+    "tb_references": ["taxon_concept_id", "id", "citation", "is_standard"],
 }
 
 
-def main():
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+def run() -> None:
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s"
+    )
     load_dotenv()  # Charge les variables du fichier .env dans l'environnement
 
     # Vérifie si le token existe
@@ -85,9 +146,7 @@ def main():
         "X-Authentication-Token": speciesplus_token,
         "Accept": "application/json",
     }
-    params = {
-        "lang": "fr"
-    }
+    params = {"lang": "fr"}
 
     # --- 1. Appel de l'API pour obtenir l'url de téléchargement la plus récente ----------------
     logger.info("Appel de l'API Species+ : obtention de l'url de téléchargement")
@@ -107,8 +166,8 @@ def main():
     with gzip.open(io.BytesIO(response.content), "rt", encoding="utf-8") as f:
         for line in f:
             taxon = json.loads(line)
-            taxon_concept_id = taxon.get('id')
-            for keys in tables.keys():
+            taxon_concept_id = taxon.get("id")
+            for keys, value in tables.items():
                 name = keys.removeprefix("tb_")
                 # Retire la liste du taxon (pour qu'elle ne reste pas dans la table principale)
                 to_add = taxon.pop(name, None)
@@ -119,18 +178,22 @@ def main():
                         # Les références et tags d'une distribution vont dans leurs propres tables
                         if keys == "tb_distributions":
                             for reference in row_dict.pop("references", []):
-                                tables["tb_distribution_references"].append({
-                                    "taxon_concept_id": taxon_concept_id,
-                                    "distribution_id": row_dict["id"],
-                                    "reference": reference,
-                                })
+                                tables["tb_distribution_references"].append(
+                                    {
+                                        "taxon_concept_id": taxon_concept_id,
+                                        "distribution_id": row_dict["id"],
+                                        "reference": reference,
+                                    }
+                                )
                             for tag in row_dict.pop("tags", []):
-                                tables["tb_distribution_tags"].append({
-                                    "taxon_concept_id": taxon_concept_id,
-                                    "distribution_id": row_dict["id"],
-                                    "tag": tag,
-                                })
-                    tables[keys].extend(to_add)
+                                tables["tb_distribution_tags"].append(
+                                    {
+                                        "taxon_concept_id": taxon_concept_id,
+                                        "distribution_id": row_dict["id"],
+                                        "tag": tag,
+                                    }
+                                )
+                    value.extend(to_add)
             # Le reste du taxon va dans la table principale
             tables["tb_taxon_concepts"].append(taxon)
 
@@ -140,10 +203,12 @@ def main():
         shutil.rmtree(OUTPUT_DIR)
     OUTPUT_DIR.mkdir(parents=True)
 
-    for keys in tables.keys():
+    for keys, value in tables.items():
         # json_normalize transforme les dictionnaires imbriqués en colonnes : {"a": {"b": 1}} -> a_b
-        df = pd.json_normalize(tables[keys], sep="_")
-        df = df.reindex(columns=COLUMNS[keys])  # colonnes fixes ; colonne absente → vide
+        df = pd.json_normalize(value, sep="_")
+        df = df.reindex(
+            columns=COLUMNS[keys]
+        )  # colonnes fixes ; colonne absente → vide
         df.to_csv(OUTPUT_DIR / f"{keys}.csv", index=False)
         logger.info("%s.csv : %s lignes", keys, len(df))
     logger.info("Export terminé : %s", OUTPUT_DIR)
@@ -152,4 +217,4 @@ def main():
 # Lance le chargement uniquement si le fichier est exécuté directement
 # (pas lors d'un import, sinon l'API serait appelée)
 if __name__ == "__main__":
-    main()
+    run()
