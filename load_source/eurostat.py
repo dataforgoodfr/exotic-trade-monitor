@@ -58,53 +58,58 @@ def parse_jsonstat(data, product, flow):
         df["api_updated"] = data.get("updated")
     return df
 
-
 # ---------------------------------------------------------
-# BOUCLE SUR LES CODES PRODUITS ET LES FLUX
+# PROGRAMME PRINCIPAL
 # ---------------------------------------------------------
-all_data = []
-failures = []
-# Utilisé pour ajouter la date d'extraction dans le jeu de données
-extracted_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+def main():
+    # Utilisé pour ajouter la date d'extraction dans le jeu de données
+    extracted_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-for product in PRODUCTS:
-    for flow in FLOWS:
-        print(f"Récupération : produit={product}, flow={flow}...")
-        try:
-            raw = fetch_comext_data(product, flow, TIME, REPORTER, FREQ, INDICATOR)
-            df = parse_jsonstat(raw, product, flow)
-            if not df.empty:
-                all_data.append(df)
-        except requests.exceptions.HTTPError as e:
-            print(f"Erreur pour produit={product}, flow={flow} : {e}")
-            failures.append((product, flow))
+    all_data = []
+    failures = []
 
-# ---------------------------------------------------------
-# CONSOLIDATION ET EXPORT
-# ---------------------------------------------------------
+    # Boucle sur les codes produits et les flux
+    for product in PRODUCTS:
+        for flow in FLOWS:
+            print(f"Récupération : produit={product}, flow={flow}...")
+            try:
+                raw = fetch_comext_data(product, flow, TIME, REPORTER, FREQ, INDICATOR)
+                df = parse_jsonstat(raw, product, flow)
+                if not df.empty:
+                    all_data.append(df)
+            except requests.exceptions.HTTPError as e:
+                print(f"Erreur pour produit={product}, flow={flow} : {e}")
+                failures.append((product, flow))
 
-# Ne pas enregistrer CSV si erreur dans la réponse API 
-if all_data and not failures:
-    final_df = pd.concat(all_data, ignore_index=True)
-    # Ajouter une colonne avec la date d'extraction dans le jeu de données (heure locale pas de l'API)
-    final_df["extracted_at"] = extracted_at
-    
-    # Historise dans dbt_ETM\\input_sources\\eurostat\\archive
-    if OUTPUT_DIR.exists():
-        ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
-        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        shutil.move(str(OUTPUT_DIR), str(ARCHIVE_DIR / f"archive_{stamp}"))
+    # ---------------------------------------------------------
+    # CONSOLIDATION ET EXPORT
+    # ---------------------------------------------------------
 
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    # Ne pas enregistrer CSV si erreur dans la réponse API 
+    if all_data and not failures:
+        final_df = pd.concat(all_data, ignore_index=True)
+        # Ajouter une colonne avec la date d'extraction dans le jeu de données (heure locale pas de l'API)
+        final_df["extracted_at"] = extracted_at
+        
+        # Historise dans dbt_ETM\\input_sources\\eurostat\\archive
+        if OUTPUT_DIR.exists():
+            ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
+            stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            shutil.move(str(OUTPUT_DIR), str(ARCHIVE_DIR / f"archive_{stamp}"))
 
-    output_file = OUTPUT_DIR / "commerce_france_NC01_0301.csv"
+        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    final_df.to_csv(
-        output_file,
-        index=False,
-        sep=",",
-        encoding="utf-8-sig"   # utf-8-sig évite les soucis d'accents dans Excel/SQL
-    )
-    print("✅ Export terminé : commerce_france_NC01_0301.csv")
-else:
-    print(f"Export annulé. Échecs : {failures}" if failures else "Aucune donnée récupérée.")
+        output_file = OUTPUT_DIR / "commerce_france_NC01_0301.csv"
+
+        final_df.to_csv(
+            output_file,
+            index=False,
+            sep=",",
+            encoding="utf-8-sig"   # utf-8-sig évite les soucis d'accents dans Excel/SQL
+        )
+        print("✅ Export terminé : commerce_france_NC01_0301.csv")
+    else:
+        print(f"Export annulé. Échecs : {failures}" if failures else "Aucune donnée récupérée.")
+
+if __name__ == "__main__":
+    main()
