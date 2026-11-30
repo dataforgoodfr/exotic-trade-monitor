@@ -117,7 +117,9 @@ def run() -> None:
         print("✅ Export terminé : commerce_france_NC01_0301.csv")
     else:
         raise RuntimeError(
-            f"Export annulé. Échecs : {failures}" if failures else "Aucune donnée récupérée."
+            f"Export annulé. Échecs : {failures}"
+            if failures
+            else "Aucune donnée récupérée."
         )
 
 
