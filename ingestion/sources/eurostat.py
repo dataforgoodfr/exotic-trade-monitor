@@ -22,8 +22,9 @@ REPORTER = "FR"  # France
 PRODUCTS = ["01", "0301"]  # Chapitre 01 + position 0301
 FLOWS = ["1", "2"]  # 1 = Import, 2 = Export
 FREQ = "A"  # "A" = annuel, "M" = mensuel
-# dernieres 5 annees
-TIME = compute_years(5)
+# De START_YEAR jusqu'à l'année en cours (décision PO : analyse des données depuis 2013)
+START_YEAR = 2013
+TIME = compute_years(datetime.now().year - START_YEAR + 1)
 INDICATOR = "VALUE_IN_EUROS"  # ou "QUANTITY_IN_KG"
 
 BASE_URL = "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409"
