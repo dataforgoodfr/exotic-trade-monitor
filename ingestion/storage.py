@@ -17,7 +17,13 @@ from pathlib import Path
 import boto3
 from botocore.client import Config
 
-from utils.config import ACCESS_KEY, BUCKET_NAME, ENDPOINT_URL, REGION_NAME, SECRET_KEY
+from ingestion.config import (
+    ACCESS_KEY,
+    BUCKET_NAME,
+    ENDPOINT_URL,
+    REGION_NAME,
+    SECRET_KEY,
+)
 
 _s3_client = None
 
