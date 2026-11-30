@@ -4,16 +4,15 @@ import logging
 import shutil
 import sys
 import zipfile
-from pathlib import Path
 
 import requests
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from utils.storage import upload_folder, upload_json
+from ingestion import INPUT_SOURCES_DIR
+from ingestion.storage import upload_folder, upload_json
 
-url_archive = "https://trade.cites.org/fr/cites_trade/download_db"
-OUTPUT_DIR = Path("dbt_ETM/input_sources/CITES/last_version")
-OUTPUT_DIR_TEMP = Path("dbt_ETM/input_sources/CITES/temp")
+URL_ARCHIVE = "https://trade.cites.org/fr/cites_trade/download_db"
+OUTPUT_DIR = INPUT_SOURCES_DIR / "CITES" / "last_version"
+OUTPUT_DIR_TEMP = INPUT_SOURCES_DIR / "CITES" / "temp"
 
 LOAD_DATE = datetime.date.today().isoformat()
 # TO DO  MAX_ARCHIVE_VERSIONS = 5  # nombre de versions conservées sur Cellar
@@ -21,7 +20,7 @@ LOAD_DATE = datetime.date.today().isoformat()
 logger = logging.getLogger(__name__)
 
 
-def restore_and_exit(message):
+def restore_and_exit(message: str) -> None:
     logger.error(message)
     if OUTPUT_DIR.exists():
         shutil.rmtree(OUTPUT_DIR)
@@ -32,14 +31,17 @@ def restore_and_exit(message):
 
 def run() -> None:
     logger.info("Loading CITES trades files...")
+    OUTPUT_DIR.parent.mkdir(parents=True, exist_ok=True)
 
     # Déplace le fichier temporairement
     if OUTPUT_DIR.exists():
+        if OUTPUT_DIR_TEMP.exists():
+            shutil.rmtree(OUTPUT_DIR_TEMP)
         shutil.move(OUTPUT_DIR, OUTPUT_DIR_TEMP)
 
     # Téléchargement
     try:
-        response = requests.get(url_archive, timeout=120)
+        response = requests.get(URL_ARCHIVE, timeout=120)
         response.raise_for_status()
     except requests.exceptions.RequestException as e:
         restore_and_exit(f"❌ Erreur lors du téléchargement : {e}")
@@ -68,7 +70,7 @@ def run() -> None:
     upload_folder(OUTPUT_DIR, "CITES/last_version")
     upload_json({"load_date": LOAD_DATE}, "CITES/metadata.json")
 
-    # Supprime le téléchargement précédemet mis dans le dossier temporaire
+    # Supprime le téléchargement précédemment mis dans le dossier temporaire
     if OUTPUT_DIR_TEMP.exists():
         shutil.rmtree(OUTPUT_DIR_TEMP)
 
