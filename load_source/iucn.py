@@ -32,10 +32,10 @@ OUTPUT_FILE = OUTPUT_DIR / "iucn_species.csv"
 _env_max = os.getenv("IUCN_MAX_PAGES")
 MAX_PAGES: int | None = int(_env_max) if _env_max else None
 
-MAX_CONCURRENCY = 2     # 2 requêtes simultanées max (absorbe la latence serveur ~1,85s)
-BASE_INTERVAL = 2.1     # ~28,5 req/min pour consommer rapidement le burst initial
-STEADY_INTERVAL = 6.1   # ~9,8 req/min en régime établi (sous le plafond de 10 req/min)
-BATCH_SIZE = 50         # Sauvegarde incrémentale toutes les 50 pages (5 000 lignes)
+MAX_CONCURRENCY = 2  # 2 requêtes simultanées max (absorbe la latence serveur ~1,85s)
+BASE_INTERVAL = 2.1  # ~28,5 req/min pour consommer rapidement le burst initial
+STEADY_INTERVAL = 6.1  # ~9,8 req/min en régime établi (sous le plafond de 10 req/min)
+BATCH_SIZE = 50  # Sauvegarde incrémentale toutes les 50 pages (5 000 lignes)
 
 _rate_lock = asyncio.Lock()
 _last_request_ts = 0.0
@@ -90,9 +90,7 @@ async def get_with_retry(
                 target = time.perf_counter() + wait
                 if _current_interval < STEADY_INTERVAL:
                     _current_interval = STEADY_INTERVAL
-                    print(
-                        f"⚙️ Quota burst épuisé : passage à {STEADY_INTERVAL}s/req."
-                    )
+                    print(f"⚙️ Quota burst épuisé : passage à {STEADY_INTERVAL}s/req.")
                 if target > _cooldown_until:
                     _cooldown_until = target
                     print(f"⏳ Rate limit atteint (429), pause partagée de {wait}s...")
@@ -172,7 +170,9 @@ async def run_extraction() -> None:
         existing_df = pd.read_csv(OUTPUT_FILE)
         if "source_page" in existing_df.columns:
             existing_results = existing_df.to_dict(orient="records")
-            processed_pages = set(existing_df["source_page"].dropna().astype(int).unique())
+            processed_pages = set(
+                existing_df["source_page"].dropna().astype(int).unique()
+            )
             print(
                 f"♻️ Reprise détectée : {len(processed_pages)} pages déjà traitées ignorées."
             )
@@ -194,7 +194,9 @@ async def run_extraction() -> None:
             processed_pages.add(1)
             save_dataframe(pd.DataFrame(results), OUTPUT_FILE)
 
-        pending_pages = [p for p in range(2, total_pages + 1) if p not in processed_pages]
+        pending_pages = [
+            p for p in range(2, total_pages + 1) if p not in processed_pages
+        ]
         total_pending = len(pending_pages)
         print(
             f"📋 {total_pending} pages restantes sur {total_pages} "
