@@ -1,6 +1,11 @@
-# Configuration mutualisée des scripts load_source.
+# Configuration mutualisée des scripts d'ingestion.
 
 input_sources: dbt_ETM/input_sources
+
+cellar: # stockage S3 Clever Cloud (ingestion/storage.py)
+  endpoint_url: https://cellar-c2.services.clever-cloud.com
+  region: par
+  bucket: extract
 
 iucn:
   base_url: https://api.iucnredlist.org/api/v4
