@@ -21,6 +21,8 @@ import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from ingestion import INPUT_SOURCES_DIR
+
 
 # ---------------------------------------------------------
 # CONFIGURATION & MODÈLES PYDANTIC
@@ -51,7 +53,7 @@ class Settings(BaseSettings):
     default_retry_delay: int = 60
 
     # Output
-    output_dir: Path = Path("dbt_ETM/input_sources/iucn/last_version")
+    output_dir: Path = INPUT_SOURCES_DIR / "iucn" / "last_version"
     output_filename: str = "iucn_species.csv"
 
     model_config = SettingsConfigDict(
@@ -90,7 +92,7 @@ class Assessment(BaseModel):
 
     @field_validator("scopes", mode="before")
     @classmethod
-    def extract_scope_descriptions(cls, raw_scopes: Any) -> list[str]:
+    def extract_scope_descriptions(_cls, raw_scopes: Any) -> list[str]:
         """Extrait le libellé anglais (ex: 'Global') plutôt que le code numérique."""
         if not raw_scopes:
             return []
@@ -337,5 +339,10 @@ async def run_extraction() -> None:
     )
 
 
-if __name__ == "__main__":
+def run() -> None:
+    """Point d'entrée synchrone appelé par le CLI d'ingestion."""
     asyncio.run(run_extraction())
+
+
+if __name__ == "__main__":
+    run()
