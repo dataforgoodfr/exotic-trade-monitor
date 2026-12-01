@@ -1,14 +1,11 @@
 import json
 import shutil
-from pathlib import Path
 
 import pandas as pd
 import requests
 from pyjstat import pyjstat
 
 from ingestion.config import CONFIG, logger
-
-OUTPUT_DIR: Path = CONFIG.input_sources / CONFIG.eurostat.output_dir
 
 
 # ---------------------------------------------------------
@@ -66,11 +63,11 @@ def run() -> None:
 
         # Supprime le précédent téléchargement
         # TO DO : historiser dans dbt_ETM/input_sources/eurostat/archive
-        if OUTPUT_DIR.exists():
-            shutil.rmtree(OUTPUT_DIR)
-        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        if CONFIG.eurostat_output_dir.exists():
+            shutil.rmtree(CONFIG.eurostat_output_dir)
+        CONFIG.eurostat_output_dir.mkdir(parents=True, exist_ok=True)
 
-        output_file = OUTPUT_DIR / "commerce_france_NC01_0301.csv"
+        output_file = CONFIG.eurostat_output_dir / "commerce_france_NC01_0301.csv"
         final_df.to_csv(
             output_file,
             index=False,

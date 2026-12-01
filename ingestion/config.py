@@ -12,8 +12,10 @@ import logging
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel, Field, SecretStr
+from pydantic import BaseModel, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from ingestion import REPO_ROOT
 
 CONFIG_FILE = Path(__file__).parent / "config.yaml"
 
@@ -75,6 +77,30 @@ class LoadConfig(BaseModel):
     cites: CitesConfig
     eurostat: EurostatConfig
 
+    @field_validator("input_sources", mode="after")
+    @classmethod
+    def _resolve_input_sources(cls, value: Path) -> Path:
+        """Ancre le chemin relatif sur la racine du dépôt, pas sur le CWD.
+
+        config.yaml reste portable (chemin relatif), mais les écritures des
+        scripts d'ingestion ne dépendent plus du répertoire de lancement.
+        Un chemin absolu (CI, conteneur) est conservé tel quel.
+        """
+        return value if value.is_absolute() else (REPO_ROOT / value).resolve()
+
+    # Chemins de sortie absolus, dérivés de input_sources + output_dir.
+    @property
+    def iucn_output_dir(self) -> Path:
+        return self.input_sources / self.iucn.output_dir
+
+    @property
+    def cites_output_dir(self) -> Path:
+        return self.input_sources / self.cites.output_dir
+
+    @property
+    def eurostat_output_dir(self) -> Path:
+        return self.input_sources / self.eurostat.output_dir
+
 
 def load_config() -> LoadConfig:
     """Charge et valide config.yaml (erreur explicite si valeur mal typée)."""
@@ -90,20 +116,20 @@ class Settings(BaseSettings):
 
     Une classe générique pour toutes les sources ; chaque champ porte le
     nom de sa variable d'env via validation_alias.
-
-    Seul le token IUCN est requis (source historique). Les secrets des autres
-    sources sont optionnels : une source non utilisée ne doit pas empêcher les
-    autres de tourner. Les consommateurs vérifient la présence du leur.
     """
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        # Ancre le .env sur la racine du dépôt (pydantic-settings le résoudrait
+        # sinon relativement au CWD).
+        env_file=REPO_ROOT / ".env",
         extra="ignore",
         populate_by_name=True,
         env_ignore_empty=True,  # une variable vide (ex : .env.template copié) = absente
     )
 
-    iucn_api_token: SecretStr = Field(min_length=1, validation_alias="IUCN_API_TOKEN")
+    iucn_api_token: SecretStr | None = Field(
+        default=None, validation_alias="IUCN_API_TOKEN"
+    )
     clever_key_id: SecretStr | None = Field(
         default=None, validation_alias="CLEVER_KEY_ID"
     )

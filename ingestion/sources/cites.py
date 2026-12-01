@@ -2,7 +2,6 @@ import io
 import shutil
 import sys
 import zipfile
-from http import HTTPStatus
 from pathlib import Path
 
 import requests
@@ -12,7 +11,7 @@ from ingestion.config import CONFIG, logger
 # ---------------------------------------------------------
 # PARAMÈTRES (load_source/config.yaml, instance partagée de config.py)
 # ---------------------------------------------------------
-OUTPUT_DIR: Path = CONFIG.input_sources / CONFIG.cites.output_dir
+OUTPUT_DIR: Path = CONFIG.cites_output_dir
 OUTPUT_DIR_TEMP: Path = OUTPUT_DIR.parent / "temp"
 
 
@@ -37,7 +36,7 @@ def run() -> None:
 
     # Téléchargement
     response = requests.get(CONFIG.cites.url_archive, timeout=30)
-    if response.status_code != HTTPStatus.OK:
+    if not response.ok:
         restore_and_exit(
             f"❌ Erreur lors du téléchargement (code {response.status_code})"
         )
