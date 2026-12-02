@@ -18,7 +18,6 @@ from botocore.exceptions import BotoCoreError, ClientError
 from dotenv import load_dotenv
 from tqdm import tqdm
 
-
 TRACKER_FILE = "data_version_tracker.json"
 
 BUCKET_NAME = "extract"
@@ -27,6 +26,7 @@ ENDPOINT_URL = "https://cellar-c2.services.clever-cloud.com"
 SOURCES = ["CITES"]  # ajouter ici les nouvelles sources
 VERSION_FOLDER = "last_version"
 METADATA_FILE = "metadata.json"
+
 
 # Pour lire crédentiels depuis .env et créer client S3 pour CleverCloud
 def load_credentials(project_root: Path) -> tuple[str, str]:
@@ -45,6 +45,7 @@ def load_credentials(project_root: Path) -> tuple[str, str]:
 
     return key_id, key_secret
 
+
 def create_s3_client(key_id: str, key_secret: str):
     """Create an authenticated S3 client for Clever Cloud Cellar."""
 
@@ -57,7 +58,8 @@ def create_s3_client(key_id: str, key_secret: str):
         config=Config(signature_version="s3v4"),
     )
 
-#chercher le fichier tracker local pour comparer état en local vs bucket
+
+# chercher le fichier tracker local pour comparer état en local vs bucket
 def get_tracker_file(tracker_file_path: Path) -> dict:
 
     if tracker_file_path.exists():
@@ -66,7 +68,8 @@ def get_tracker_file(tracker_file_path: Path) -> dict:
 
     return {}
 
-#Lecture du load_date dans le metadata.json de chaque source (affiché comme info de fraîcheur)
+
+# Lecture du load_date dans le metadata.json de chaque source (affiché comme info de fraîcheur)
 def read_load_date(s3_client, bucket_name: str, source: str) -> str | None:
 
     try:
@@ -81,7 +84,8 @@ def read_load_date(s3_client, bucket_name: str, source: str) -> str | None:
         print(f"⚠️ Could not read metadata for {source}: {error}")
         return None
 
-#Téléchargement avec barre de progression
+
+# Téléchargement avec barre de progression
 def download_file(
     s3_client,
     bucket_name: str,
@@ -105,7 +109,8 @@ def download_file(
         tqdm.write(f"❌ Download failed for {key}: {error}")
         return False
 
-#Mise à jour du tracker local avec fichiers téléchargés et etags
+
+# Mise à jour du tracker local avec fichiers téléchargés et etags
 def list_remote_objects(s3_client, bucket_name: str, prefix: str) -> dict:
     """List objects from Clever Cloud Cellar: {key: {"etag", "size"}}."""
 
@@ -129,7 +134,6 @@ def server_pipeline_inputs(s3_client, bucket_name: str, source: str) -> dict:
     server_files = {}
 
     for key, info in list_remote_objects(s3_client, bucket_name, prefix).items():
-
         if not key or key.endswith("/"):
             continue
 
@@ -142,19 +146,19 @@ def server_pipeline_inputs(s3_client, bucket_name: str, source: str) -> dict:
 
     return server_files
 
-#Repère le chemin relatif des fichiers locaux
+
+# Repère le chemin relatif des fichiers locaux
 def list_local_files(root: Path) -> list[str]:
 
     if not root.exists():
         return []
 
     return sorted(
-        path.relative_to(root).as_posix()
-        for path in root.rglob("*")
-        if path.is_file()
+        path.relative_to(root).as_posix() for path in root.rglob("*") if path.is_file()
     )
 
-#fonction principale
+
+# fonction principale
 def main():
 
     project_root = Path(__file__).resolve().parents[0]
@@ -206,13 +210,11 @@ def main():
     failed_files = []
 
     for source, source_files in files_by_source.items():
-
         to_download = {}
 
         for relative_path, info in source_files.items():
-            if (
-                relative_path in existing_files
-                and info["etag"] == local_tracker.get(relative_path)
+            if relative_path in existing_files and info["etag"] == local_tracker.get(
+                relative_path
             ):
                 success_count += 1
             else:
@@ -236,9 +238,7 @@ def main():
             unit_divisor=1024,
             desc=source,
         ) as progress_bar:
-
             for relative_path, info in to_download.items():
-
                 destination = pipeline_inputs_dir / relative_path
                 destination.parent.mkdir(parents=True, exist_ok=True)
 
@@ -271,7 +271,9 @@ def main():
         for relative_path in failed_files:
             print(f"       • {relative_path}")
     if empty_sources:
-        print(f"   - No CSV found for: {', '.join(empty_sources)} (check the source name or the bucket).")
+        print(
+            f"   - No CSV found for: {', '.join(empty_sources)} (check the source name or the bucket)."
+        )
     sys.exit(1)
 
 
