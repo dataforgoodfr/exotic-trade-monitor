@@ -20,12 +20,12 @@ sources:
           external_location: "input_sources/eurostat/last_version/*.csv"
 
   - name: src_speciesplus
-    description: "Taxons chargés depuis l'API Species+/CITES via `uv run ingest species_plus`."
+    description: "Données chargées depuis l'API Species+/CITES via `uv run ingest species_plus`."
     tables:
-      - name: taxon_concepts
-        description: "Liste aplatie des taxons Species+, incluant leur classification supérieure et leurs classements CITES et Union européenne."
+      - name: tb_taxon_concepts
+        description: "Table principale contenant un concept taxonomique Species+ par ligne."
         meta:
-          external_location: "input_sources/speciesplus/last_version/speciesplus_taxon_concepts.csv"
+          external_location: "input_sources/speciesplus/last_version/tb_taxon_concepts.csv"
         columns:
           - name: id
             description: "Identifiant unique du concept taxonomique Species+."
@@ -37,27 +37,71 @@ sources:
             description: "Rang taxonomique (espèce, genre, famille, etc.)."
           - name: name_status
             description: "Statut du nom dans Species+."
-          - name: active
-            description: "Indique si le concept taxonomique est actif."
           - name: updated_at
             description: "Date et heure de dernière mise à jour du taxon dans Species+."
-          - name: kingdom
-            description: "Règne du taxon."
-          - name: phylum
-            description: "Embranchement du taxon."
-          - name: class
-            description: "Classe du taxon."
-          - name: order
-            description: "Ordre du taxon."
-          - name: family
-            description: "Famille du taxon."
-          - name: common_names
-            description: "Noms vernaculaires, associés à leur langue, séparés par des pipes."
+          - name: active
+            description: "Indique si le concept taxonomique est actif."
           - name: cites_listing
             description: "Statut global d'inscription CITES du taxon."
-          - name: cites_appendices
-            description: "Appendices CITES applicables, séparés par des pipes."
           - name: eu_listing
             description: "Statut global d'inscription dans la réglementation de l'Union européenne."
-          - name: eu_annexes
-            description: "Annexes de l'Union européenne applicables, séparées par des pipes."
+          - name: higher_taxa_kingdom
+            description: "Règne du taxon."
+          - name: higher_taxa_phylum
+            description: "Embranchement du taxon."
+          - name: higher_taxa_class
+            description: "Classe du taxon."
+          - name: higher_taxa_order
+            description: "Ordre du taxon."
+          - name: higher_taxa_family
+            description: "Famille du taxon."
+
+      - name: tb_accepted_names
+        description: "Noms acceptés associés à un concept taxonomique."
+        meta:
+          external_location: "input_sources/speciesplus/last_version/tb_accepted_names.csv"
+
+      - name: tb_synonyms
+        description: "Synonymes associés à un concept taxonomique."
+        meta:
+          external_location: "input_sources/speciesplus/last_version/tb_synonyms.csv"
+
+      - name: tb_common_names
+        description: "Noms vernaculaires associés à un concept taxonomique."
+        meta:
+          external_location: "input_sources/speciesplus/last_version/tb_common_names.csv"
+
+      - name: tb_cites_listings
+        description: "Historique des classements CITES associés aux taxons."
+        meta:
+          external_location: "input_sources/speciesplus/last_version/tb_cites_listings.csv"
+
+      - name: tb_eu_listings
+        description: "Historique des classements européens associés aux taxons."
+        meta:
+          external_location: "input_sources/speciesplus/last_version/tb_eu_listings.csv"
+
+      - name: tb_eu_decisions
+        description: "Décisions européennes associées aux taxons."
+        meta:
+          external_location: "input_sources/speciesplus/last_version/tb_eu_decisions.csv"
+
+      - name: tb_distributions
+        description: "Distributions géographiques associées aux taxons."
+        meta:
+          external_location: "input_sources/speciesplus/last_version/tb_distributions.csv"
+
+      - name: tb_distribution_references
+        description: "Références bibliographiques associées aux distributions."
+        meta:
+          external_location: "input_sources/speciesplus/last_version/tb_distribution_references.csv"
+
+      - name: tb_distribution_tags
+        description: "Tags associés aux distributions."
+        meta:
+          external_location: "input_sources/speciesplus/last_version/tb_distribution_tags.csv"
+
+      - name: tb_references
+        description: "Références bibliographiques associées aux concepts taxonomiques."
+        meta:
+          external_location: "input_sources/speciesplus/last_version/tb_references.csv"

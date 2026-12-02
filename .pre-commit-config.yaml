@@ -45,6 +45,8 @@ repos:
       # Run dbt parse command. Generate manifest.json up-to-date
       - id: dbt-parse
         stages: [manual]
+        args:
+          ["--cmd-flags", "++profiles-dir", "dbt_ETM", "++project-dir", "dbt_ETM"]
       # Ensures that the model has a properties file
       - id: check-model-has-properties-file
         stages: [manual]
