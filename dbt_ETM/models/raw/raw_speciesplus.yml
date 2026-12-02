@@ -1,0 +1,62 @@
+version: 2
+
+models:
+  - name: raw_speciesplus
+    description: "Taxons Species+, aplatis depuis l'API Species+/CITES avec leur classement CITES et européen."
+    columns:
+      - name: id
+        description: "Identifiant unique du concept taxonomique Species+."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: full_name
+        description: "Nom scientifique complet du taxon."
+        data_tests:
+          - not_null
+
+      - name: author_year
+        description: "Auteur et année de description du taxon."
+        data_tests:
+          - not_null
+
+      - name: name_status
+        description: "Statut du nom taxonomique dans Species+."
+
+      - name: active
+        description: "Indique si le concept taxonomique est actif."
+        data_tests:
+          - not_null
+
+      - name: updated_at
+        description: "Date et heure de dernière mise à jour du taxon dans Species+."
+
+      - name: kingdom
+        description: "Règne du taxon."
+
+      - name: phylum
+        description: "Embranchement du taxon."
+
+      - name: class
+        description: "Classe du taxon."
+
+      - name: order
+        description: "Ordre du taxon."
+
+      - name: family
+        description: "Famille du taxon."
+
+      - name: common_names
+        description: "Noms vernaculaires associés à leur langue, séparés par des pipes."
+
+      - name: cites_listing
+        description: "Statut global d'inscription CITES du taxon."
+
+      - name: cites_appendices
+        description: "Appendices CITES applicables, séparés par des pipes."
+
+      - name: eu_listing
+        description: "Statut global d'inscription dans la réglementation de l'Union européenne."
+
+      - name: eu_annexes
+        description: "Annexes de l'Union européenne applicables, séparées par des pipes."

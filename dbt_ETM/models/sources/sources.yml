@@ -18,3 +18,46 @@ sources:
         description: "Fichier Eurostat."
         meta:
           external_location: "input_sources/eurostat/last_version/*.csv"
+
+  - name: src_speciesplus
+    description: "Taxons chargés depuis l'API Species+/CITES via `uv run ingest species_plus`."
+    tables:
+      - name: taxon_concepts
+        description: "Liste aplatie des taxons Species+, incluant leur classification supérieure et leurs classements CITES et Union européenne."
+        meta:
+          external_location: "input_sources/speciesplus/last_version/speciesplus_taxon_concepts.csv"
+        columns:
+          - name: id
+            description: "Identifiant unique du concept taxonomique Species+."
+          - name: full_name
+            description: "Nom scientifique complet du taxon."
+          - name: author_year
+            description: "Auteur et année de description du taxon."
+          - name: rank
+            description: "Rang taxonomique (espèce, genre, famille, etc.)."
+          - name: name_status
+            description: "Statut du nom dans Species+."
+          - name: active
+            description: "Indique si le concept taxonomique est actif."
+          - name: updated_at
+            description: "Date et heure de dernière mise à jour du taxon dans Species+."
+          - name: kingdom
+            description: "Règne du taxon."
+          - name: phylum
+            description: "Embranchement du taxon."
+          - name: class
+            description: "Classe du taxon."
+          - name: order
+            description: "Ordre du taxon."
+          - name: family
+            description: "Famille du taxon."
+          - name: common_names
+            description: "Noms vernaculaires, associés à leur langue, séparés par des pipes."
+          - name: cites_listing
+            description: "Statut global d'inscription CITES du taxon."
+          - name: cites_appendices
+            description: "Appendices CITES applicables, séparés par des pipes."
+          - name: eu_listing
+            description: "Statut global d'inscription dans la réglementation de l'Union européenne."
+          - name: eu_annexes
+            description: "Annexes de l'Union européenne applicables, séparées par des pipes."
