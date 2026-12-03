@@ -1,5 +1,5 @@
 version = 1
-revision = 2
+revision = 3
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.14'",
@@ -14,6 +14,7 @@ dependencies = [
     { name = "boto3" },
     { name = "chardet" },
     { name = "click" },
+    { name = "httpx" },
     { name = "pandas" },
     { name = "pydantic-settings" },
     { name = "pyjstat" },
@@ -52,6 +53,7 @@ requires-dist = [
     { name = "boto3", specifier = ">=1.44.9" },
     { name = "chardet", specifier = "<6" },
     { name = "click", specifier = ">=8.1.8" },
+    { name = "httpx", specifier = ">=0.28.1" },
     { name = "pandas", specifier = ">=2.2.3" },
     { name = "pydantic-settings", specifier = ">=2.16.3" },
     { name = "pyjstat", specifier = ">=2.4.0" },
