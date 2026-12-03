@@ -39,53 +39,40 @@ def compute_months(start_year: int) -> list[str]:
     ]
 
 
-def pays_dans_ue(reporter: str, period: str) -> bool | None:
-    """Retourne True si le pays était membre de l'UE à la période donnée, False sinon."""
-    start, end = EU_MEMBERSHIP[reporter]
-    first_month = f"{period}-01" if len(period) == 4 else period
-    last_month = f"{period}-12" if len(period) == 4 else period
-    member_at_start = start <= first_month and (end is None or first_month <= end)
-    member_at_end = start <= last_month and (end is None or last_month <= end)
-    # Une année d'adhésion/sortie partielle n'a pas de booléen unique.
-    return member_at_start if member_at_start == member_at_end else None
-
-
 # ---------------------------------------------------------
 # PARAMÈTRES
 # ---------------------------------------------------------
-# Bornes mensuelles inclusives ; None = aucune sortie enregistrée.
-# Source : https://www.consilium.europa.eu/en/policies/how-enlargement-works/timeline-accession-eu-member-states/
-EU_MEMBERSHIP = {
-    "AT": ("1995-01", None),  # Autriche
-    "BE": ("1958-01", None),  # Belgique
-    "BG": ("2007-01", None),  # Bulgarie
-    "HR": ("2013-07", None),  # Croatie
-    "CY": ("2004-05", None),  # Chypre
-    "CZ": ("2004-05", None),  # Tchéquie
-    "DK": ("1973-01", None),  # Danemark
-    "EE": ("2004-05", None),  # Estonie
-    "FI": ("1995-01", None),  # Finlande
-    "FR": ("1958-01", None),  # France
-    "DE": ("1958-01", None),  # Allemagne
-    "GR": ("1981-01", None),  # Grèce
-    "HU": ("2004-05", None),  # Hongrie
-    "IE": ("1973-01", None),  # Irlande
-    "IT": ("1958-01", None),  # Italie
-    "LV": ("2004-05", None),  # Lettonie
-    "LT": ("2004-05", None),  # Lituanie
-    "LU": ("1958-01", None),  # Luxembourg
-    "MT": ("2004-05", None),  # Malte
-    "NL": ("1958-01", None),  # Pays-Bas
-    "PL": ("2004-05", None),  # Pologne
-    "PT": ("1986-01", None),  # Portugal
-    "RO": ("2007-01", None),  # Roumanie
-    "SK": ("2004-05", None),  # Slovaquie
-    "SI": ("2004-05", None),  # Slovénie
-    "ES": ("1986-01", None),  # Espagne
-    "SE": ("1995-01", None),  # Suède
-    "GB": ("1973-01", "2020-01"),  # Royaume-Uni
-}
-REPORTERS = list(EU_MEMBERSHIP)
+# Pays déclarants à collecter ; les dates d'appartenance UE sont gérées dans dbt.
+REPORTERS = [
+    "AT",  # Autriche
+    "BE",  # Belgique
+    "BG",  # Bulgarie
+    "HR",  # Croatie
+    "CY",  # Chypre
+    "CZ",  # Tchéquie
+    "DK",  # Danemark
+    "EE",  # Estonie
+    "FI",  # Finlande
+    "FR",  # France
+    "DE",  # Allemagne
+    "GR",  # Grèce
+    "HU",  # Hongrie
+    "IE",  # Irlande
+    "IT",  # Italie
+    "LV",  # Lettonie
+    "LT",  # Lituanie
+    "LU",  # Luxembourg
+    "MT",  # Malte
+    "NL",  # Pays-Bas
+    "PL",  # Pologne
+    "PT",  # Portugal
+    "RO",  # Roumanie
+    "SK",  # Slovaquie
+    "SI",  # Slovénie
+    "ES",  # Espagne
+    "SE",  # Suède
+    "GB",  # Royaume-Uni
+]
 PRODUCTS = [
     "01061100",  # Primates
     "01061200",  # Cétacés, siréniens et pinnipèdes
@@ -193,18 +180,6 @@ def parse_jsonstat(data: dict) -> pd.DataFrame:
             .map(SUPPLEMENTARY_UNITS)
             .where(years.between(*SUPPLEMENTARY_UNIT_YEARS))
             .astype("string")  # Produit ou millésime non vérifié : valeur manquante.
-        )
-        # Appartenance du pays déclarant à la période de chaque observation.
-        df["pays_dans_ue"] = pd.array(
-            [
-                pays_dans_ue(reporter, period)
-                for reporter, period in zip(
-                    codes.loc[df.index, "reporter"],
-                    codes.loc[df.index, "time"],
-                    strict=True,
-                )
-            ],
-            dtype="boolean",  # Années partielles conservées comme valeurs manquantes
         )
         # Le pivot sur les codes évite de confondre des libellés identiques.
         dimensions = [name for name in data["id"] if name != "indicators"]

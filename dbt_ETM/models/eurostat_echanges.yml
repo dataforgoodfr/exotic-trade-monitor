@@ -1,697 +1,701 @@
 version: 2
 models:
-- name: int_eurostat_echanges
-  description: Observations mensuelles Eurostat enrichies des rôles importateur/exportateur et du niveau partenaire.
-    Aucune agrégation, suppression de déclaration miroir ou sélection métier. Le déclarant et le flux restent la
-    provenance de chaque ligne.
-  data_tests:
-  - &id001
-    dbt_utils.unique_combination_of_columns:
-      arguments:
-        combination_of_columns:
-        - declarant_code
-        - partenaire
-        - product_code
-        - flow_code
-        - time_period
-  columns: &id002
-  - name: frequence
-    description: Fréquence mensuelle fournie par Eurostat.
-  - name: time_period
-    description: Mois de référence au format AAAA-MM.
-  - name: mois
-    description: Premier jour du mois de référence, au format date.
+  - name: int_eurostat_echanges
+    description:
+      Observations mensuelles Eurostat enrichies des rôles importateur/exportateur et du niveau partenaire.
+      Aucune agrégation, suppression de déclaration miroir ou sélection métier. Le déclarant et le flux restent la
+      provenance de chaque ligne.
     data_tests:
-    - not_null
-  - name: annee
-    description: Année du mois de référence.
+      - &id001
+        dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - declarant_code
+              - partenaire
+              - product_code
+              - flow_code
+              - time_period
+    columns: &id002
+      - name: frequence
+        description: Fréquence mensuelle fournie par Eurostat.
+      - name: time_period
+        description: Mois de référence au format AAAA-MM.
+      - name: mois
+        description: Premier jour du mois de référence, au format date.
+        data_tests:
+          - not_null
+      - name: annee
+        description: Année du mois de référence.
+        data_tests:
+          - not_null
+      - name: declarant_code
+        description: Code du pays qui déclare cette observation ; conservé pour ne pas confondre les déclarations miroir.
+        data_tests:
+          - not_null
+      - name: declarant
+        description: Libellé du pays déclarant.
+      - name: partenaire
+        description:
+          Libellé du partenaire statistique Eurostat, qui peut être un pays, un territoire, un agrégat ou
+          une catégorie spéciale.
+        data_tests:
+          - not_null
+      - name: niveau_partenaire
+        description:
+          "Niveau à filtrer avant toute somme : pays_ou_territoire, monde, agregat_ue, agregat_zone_euro
+          ou categorie_speciale. Classement des libellés français de DS-045409."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - pays_ou_territoire
+                  - monde
+                  - agregat_ue
+                  - agregat_zone_euro
+                  - categorie_speciale
+      - name: pays_importateur
+        description:
+          Déclarant pour une importation ; partenaire pour une exportation. Peut contenir un agrégat selon
+          niveau_partenaire.
+        data_tests:
+          - not_null
+      - name: pays_exportateur
+        description:
+          "Déclarant pour une exportation ; partenaire pour une importation. Le partenaire correspond à l’origine
+          extra-UE ou à la provenance intra-UE : ce n’est pas systématiquement le pays d’expédition."
+        data_tests:
+          - not_null
+      - name: pays_importateur_code
+        description:
+          Code connu uniquement lorsque l’importateur est le déclarant. Le CSV brut ne contient pas de code
+          partenaire.
+      - name: pays_exportateur_code
+        description:
+          Code connu uniquement lorsque l’exportateur est le déclarant. Aucun code n’est déduit du libellé
+          partenaire.
+      - name: flow_code
+        description: "Flux de la déclaration d’origine : 1 pour importation, 2 pour exportation."
+        data_tests:
+          - not_null
+      - name: flow
+        description: Libellé du flux de la déclaration d’origine.
+      - name: product_code
+        description: Code NC8 conservé en texte, avec ses zéros initiaux. Sélection métier encore provisoire.
+        data_tests:
+          - not_null
+      - name: product
+        description: Libellé du produit fourni par Eurostat.
+      - name: unite_complementaire
+        description: Unité de la quantité complémentaire ; p/st correspond au nombre d’individus pour les codes vérifiés.
+      - name: valeur_en_euros
+        description:
+          Valeur commerciale en euros ; NULL si absente, zéro conservé. Les valorisations d’import et d’export
+          peuvent différer.
+      - name: quantite_par_100kg
+        description: Masse nette en centaines de kg, sans conversion ; NULL si absente.
+      - name: quantite_complementaire
+        description: Quantité à interpréter avec unite_complementaire ; NULL ne signifie pas zéro.
+      - name: declarant_dans_ue
+        description:
+          Appartenance du déclarant à l’UE au mois observé, calculée dans dbt depuis les dates d’adhésion
+          et de sortie. Ne décrit pas l’autre partenaire.
+      - name: declarant_debut_ue
+        description: Premier jour d’appartenance du déclarant à l’UE, inclus, selon le référentiel historique.
+        data_tests:
+          - not_null
+      - name: declarant_fin_ue
+        description: Premier jour hors UE, exclusif pour la période d’appartenance ; NULL si aucune sortie enregistrée.
+      - name: api_updated
+        description: Date de mise à jour Eurostat, avec fuseau horaire.
+      - name: extracted_at
+        description: Date et heure d’extraction enregistrées par l’ingestion, sans fuseau.
+  - name: metabase_eurostat_importations_france
+    description:
+      "Importations déclarées par la France, mensuelles et par produit et partenaire. Conserve tous les
+      niveaux partenaires : filtrer niveau_partenaire avant toute somme. Les exportations miroir sont exclues."
     data_tests:
-    - not_null
-  - name: declarant_code
-    description: Code du pays qui déclare cette observation ; conservé pour ne pas confondre les déclarations miroir.
+      - *id001
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: flow_code = '1' AND declarant_code = 'FR'
+    columns: *id002
+  - name: metabase_eurostat_importations_ue
+    description:
+      "Importations déclarées par les pays membres de l’UE au mois de l’observation, y compris la Croatie
+      à partir de juillet 2013 et le Royaume-Uni jusqu’à janvier 2020 inclus. Inclut les échanges intra-UE et extra-UE
+      : ce n’est pas un total des seules entrées aux frontières extérieures de l’UE. Filtrer niveau_partenaire avant
+      toute somme."
     data_tests:
-    - not_null
-  - name: declarant
-    description: Libellé du pays déclarant.
-  - name: partenaire
-    description: Libellé du partenaire statistique Eurostat, qui peut être un pays, un territoire, un agrégat ou
-      une catégorie spéciale.
+      - *id001
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: flow_code = '1' AND declarant_dans_ue IS TRUE
+    columns: *id002
+  - name: metabase_eurostat_importations_ue_constante
+    description:
+      Importations des pays membres sans interruption depuis eurostat_debut_cohorte_ue (janvier 2013 par
+      défaut) jusqu’au dernier mois de la source. Sur 2013–2026, la cohorte compte 26 pays, sans Croatie ni Royaume-Uni.
+      La cohorte repose sur les dates d’appartenance, pas sur la présence d’observations chaque année ; des données
+      peuvent donc manquer. Inclut les échanges intra-UE et extra-UE et tous les niveaux partenaires, à filtrer avant
+      toute somme.
     data_tests:
-    - not_null
-  - name: niveau_partenaire
-    description: 'Niveau à filtrer avant toute somme : pays_ou_territoire, monde, agregat_ue, agregat_zone_euro
-      ou categorie_speciale. Classement des libellés français de DS-045409.'
-    data_tests:
-    - not_null
-    - accepted_values:
-        arguments:
-          values:
-          - pays_ou_territoire
-          - monde
-          - agregat_ue
-          - agregat_zone_euro
-          - categorie_speciale
-  - name: pays_importateur
-    description: Déclarant pour une importation ; partenaire pour une exportation. Peut contenir un agrégat selon
-      niveau_partenaire.
-    data_tests:
-    - not_null
-  - name: pays_exportateur
-    description: 'Déclarant pour une exportation ; partenaire pour une importation. Le partenaire correspond à l’origine
-      extra-UE ou à la provenance intra-UE : ce n’est pas systématiquement le pays d’expédition.'
-    data_tests:
-    - not_null
-  - name: pays_importateur_code
-    description: Code connu uniquement lorsque l’importateur est le déclarant. Le CSV brut ne contient pas de code
-      partenaire.
-  - name: pays_exportateur_code
-    description: Code connu uniquement lorsque l’exportateur est le déclarant. Aucun code n’est déduit du libellé
-      partenaire.
-  - name: flow_code
-    description: 'Flux de la déclaration d’origine : 1 pour importation, 2 pour exportation.'
-    data_tests:
-    - not_null
-  - name: flow
-    description: Libellé du flux de la déclaration d’origine.
-  - name: product_code
-    description: Code NC8 conservé en texte, avec ses zéros initiaux. Sélection métier encore provisoire.
-    data_tests:
-    - not_null
-  - name: product
-    description: Libellé du produit fourni par Eurostat.
-  - name: unite_complementaire
-    description: Unité de la quantité complémentaire ; p/st correspond au nombre d’individus pour les codes vérifiés.
-  - name: valeur_en_euros
-    description: Valeur commerciale en euros ; NULL si absente, zéro conservé. Les valorisations d’import et d’export
-      peuvent différer.
-  - name: quantite_par_100kg
-    description: Masse nette en centaines de kg, sans conversion ; NULL si absente.
-  - name: quantite_complementaire
-    description: Quantité à interpréter avec unite_complementaire ; NULL ne signifie pas zéro.
-  - name: declarant_dans_ue
-    description: Appartenance du déclarant à l’UE au mois observé, calculée dans dbt depuis les dates d’adhésion
-      et de sortie. Ne décrit pas l’autre partenaire.
-  - name: declarant_debut_ue
-    description: Premier jour d’appartenance du déclarant à l’UE, inclus, selon le référentiel historique.
-    data_tests:
-    - not_null
-  - name: declarant_fin_ue
-    description: Premier jour hors UE, exclusif pour la période d’appartenance ; NULL si aucune sortie enregistrée.
-  - name: api_updated
-    description: Date de mise à jour Eurostat, avec fuseau horaire.
-  - name: extracted_at
-    description: Date et heure d’extraction enregistrées par l’ingestion, sans fuseau.
-- name: metabase_eurostat_importations_france
-  description: 'Importations déclarées par la France, mensuelles et par produit et partenaire. Conserve tous les
-    niveaux partenaires : filtrer niveau_partenaire avant toute somme. Les exportations miroir sont exclues.'
-  data_tests:
-  - *id001
-  - dbt_utils.expression_is_true:
-      arguments:
-        expression: flow_code = '1' AND declarant_code = 'FR'
-  columns: *id002
-- name: metabase_eurostat_importations_ue
-  description: 'Importations déclarées par les pays membres de l’UE au mois de l’observation, y compris la Croatie
-    à partir de juillet 2013 et le Royaume-Uni jusqu’à janvier 2020 inclus. Inclut les échanges intra-UE et extra-UE
-    : ce n’est pas un total des seules entrées aux frontières extérieures de l’UE. Filtrer niveau_partenaire avant
-    toute somme.'
-  data_tests:
-  - *id001
-  - dbt_utils.expression_is_true:
-      arguments:
-        expression: flow_code = '1' AND declarant_dans_ue IS TRUE
-  columns: *id002
-- name: metabase_eurostat_importations_ue_constante
-  description: Importations des pays membres sans interruption depuis eurostat_debut_cohorte_ue (janvier 2013 par
-    défaut) jusqu’au dernier mois de la source. Sur 2013–2026, la cohorte compte 26 pays, sans Croatie ni Royaume-Uni.
-    La cohorte repose sur les dates d’appartenance, pas sur la présence d’observations chaque année ; des données
-    peuvent donc manquer. Inclut les échanges intra-UE et extra-UE et tous les niveaux partenaires, à filtrer avant
-    toute somme.
-  data_tests:
-  - *id001
-  - dbt_utils.expression_is_true:
-      arguments:
-        expression: flow_code = '1' AND declarant_dans_ue IS TRUE
-  columns: *id002
+      - *id001
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: flow_code = '1' AND declarant_dans_ue IS TRUE
+    columns: *id002
 unit_tests:
-- name: eurostat_roles_niveaux_et_declarations_miroir
-  model: int_eurostat_echanges
-  given:
-  - input: ref('raw_eurostat_mensuel')
-    rows:
-    - frequence: Monthly
-      reporter_code: FR
-      reporter: France
-      partner: Espagne
-      product_code: '01062000'
-      product: Reptiles vivants
-      flow_code: '1'
-      flow: IMPORTATION
-      time_period: 2024-01
-      valeur_en_euros: 0.0
-      quantite_par_100kg: 0.9
-      quantite_complementaire: null
-      unite_complementaire: p/st
-      pays_dans_ue: false
-      api_updated: '2026-11-13T11:00:00+01:00'
-      extracted_at: '2026-12-03 16:56:39'
-    - frequence: Monthly
-      reporter_code: FR
-      reporter: France
-      partner: Espagne
-      product_code: '01062000'
-      product: Reptiles vivants
-      flow_code: '2'
-      flow: EXPORTATION
-      time_period: 2024-01
-      valeur_en_euros: 0.0
-      quantite_par_100kg: 0.9
-      quantite_complementaire: null
-      unite_complementaire: p/st
-      pays_dans_ue: true
-      api_updated: '2026-11-13T11:00:00+01:00'
-      extracted_at: '2026-12-03 16:56:39'
-    - frequence: Monthly
-      reporter_code: ES
-      reporter: Espagne
-      partner: France
-      product_code: '01062000'
-      product: Reptiles vivants
-      flow_code: '2'
-      flow: EXPORTATION
-      time_period: 2024-01
-      valeur_en_euros: 0.0
-      quantite_par_100kg: 0.9
-      quantite_complementaire: null
-      unite_complementaire: p/st
-      pays_dans_ue: true
-      api_updated: '2026-11-13T11:00:00+01:00'
-      extracted_at: '2026-12-03 16:56:39'
-    - frequence: Monthly
-      reporter_code: FR
-      reporter: France
-      partner: Tous les pays du monde
-      product_code: '01062000'
-      product: Reptiles vivants
-      flow_code: '1'
-      flow: IMPORTATION
-      time_period: 2024-01
-      valeur_en_euros: 0.0
-      quantite_par_100kg: 0.9
-      quantite_complementaire: null
-      unite_complementaire: p/st
-      pays_dans_ue: true
-      api_updated: '2026-11-13T11:00:00+01:00'
-      extracted_at: '2026-12-03 16:56:39'
-    - frequence: Monthly
-      reporter_code: FR
-      reporter: France
-      partner: Intra-UE
-      product_code: '01062000'
-      product: Reptiles vivants
-      flow_code: '1'
-      flow: IMPORTATION
-      time_period: 2024-01
-      valeur_en_euros: 0.0
-      quantite_par_100kg: 0.9
-      quantite_complementaire: null
-      unite_complementaire: p/st
-      pays_dans_ue: true
-      api_updated: '2026-11-13T11:00:00+01:00'
-      extracted_at: '2026-12-03 16:56:39'
-    - frequence: Monthly
-      reporter_code: FR
-      reporter: France
-      partner: Extra-UE27 (à partir de 2020)
-      product_code: '01062000'
-      product: Reptiles vivants
-      flow_code: '1'
-      flow: IMPORTATION
-      time_period: 2024-01
-      valeur_en_euros: 0.0
-      quantite_par_100kg: 0.9
-      quantite_complementaire: null
-      unite_complementaire: p/st
-      pays_dans_ue: true
-      api_updated: '2026-11-13T11:00:00+01:00'
-      extracted_at: '2026-12-03 16:56:39'
-    - frequence: Monthly
-      reporter_code: FR
-      reporter: France
-      partner: Intra-zone euro  - 21 pays (à partir de 2026)
-      product_code: '01062000'
-      product: Reptiles vivants
-      flow_code: '1'
-      flow: IMPORTATION
-      time_period: 2024-01
-      valeur_en_euros: 0.0
-      quantite_par_100kg: 0.9
-      quantite_complementaire: null
-      unite_complementaire: p/st
-      pays_dans_ue: true
-      api_updated: '2026-11-13T11:00:00+01:00'
-      extracted_at: '2026-12-03 16:56:39'
-    - frequence: Monthly
-      reporter_code: FR
-      reporter: France
-      partner: Pays et territoires non déterminés dans le cadre des échanges avec les pays tiers
-      product_code: '01062000'
-      product: Reptiles vivants
-      flow_code: '1'
-      flow: IMPORTATION
-      time_period: 2024-01
-      valeur_en_euros: 0.0
-      quantite_par_100kg: 0.9
-      quantite_complementaire: null
-      unite_complementaire: p/st
-      pays_dans_ue: true
-      api_updated: '2026-11-13T11:00:00+01:00'
-      extracted_at: '2026-12-03 16:56:39'
-  expect:
-    rows:
-    - declarant_code: FR
-      partenaire: Espagne
-      flow_code: '1'
-      pays_importateur: France
-      pays_exportateur: Espagne
-      pays_importateur_code: FR
-      pays_exportateur_code: null
-      niveau_partenaire: pays_ou_territoire
-      mois: '2024-01-01'
-      annee: 2024
-      valeur_en_euros: 0.0
-      quantite_par_100kg: 0.9
-      quantite_complementaire: null
-      declarant_dans_ue: true
-    - declarant_code: FR
-      partenaire: Espagne
-      flow_code: '2'
-      pays_importateur: Espagne
-      pays_exportateur: France
-      pays_importateur_code: null
-      pays_exportateur_code: FR
-      niveau_partenaire: pays_ou_territoire
-      mois: '2024-01-01'
-      annee: 2024
-      valeur_en_euros: 0.0
-      quantite_par_100kg: 0.9
-      quantite_complementaire: null
-      declarant_dans_ue: true
-    - declarant_code: ES
-      partenaire: France
-      flow_code: '2'
-      pays_importateur: France
-      pays_exportateur: Espagne
-      pays_importateur_code: null
-      pays_exportateur_code: ES
-      niveau_partenaire: pays_ou_territoire
-      mois: '2024-01-01'
-      annee: 2024
-      valeur_en_euros: 0.0
-      quantite_par_100kg: 0.9
-      quantite_complementaire: null
-      declarant_dans_ue: true
-    - declarant_code: FR
-      partenaire: Tous les pays du monde
-      flow_code: '1'
-      pays_importateur: France
-      pays_exportateur: Tous les pays du monde
-      pays_importateur_code: FR
-      pays_exportateur_code: null
-      niveau_partenaire: monde
-      mois: '2024-01-01'
-      annee: 2024
-      valeur_en_euros: 0.0
-      quantite_par_100kg: 0.9
-      quantite_complementaire: null
-      declarant_dans_ue: true
-    - declarant_code: FR
-      partenaire: Intra-UE
-      flow_code: '1'
-      pays_importateur: France
-      pays_exportateur: Intra-UE
-      pays_importateur_code: FR
-      pays_exportateur_code: null
-      niveau_partenaire: agregat_ue
-      mois: '2024-01-01'
-      annee: 2024
-      valeur_en_euros: 0.0
-      quantite_par_100kg: 0.9
-      quantite_complementaire: null
-      declarant_dans_ue: true
-    - declarant_code: FR
-      partenaire: Extra-UE27 (à partir de 2020)
-      flow_code: '1'
-      pays_importateur: France
-      pays_exportateur: Extra-UE27 (à partir de 2020)
-      pays_importateur_code: FR
-      pays_exportateur_code: null
-      niveau_partenaire: agregat_ue
-      mois: '2024-01-01'
-      annee: 2024
-      valeur_en_euros: 0.0
-      quantite_par_100kg: 0.9
-      quantite_complementaire: null
-      declarant_dans_ue: true
-    - declarant_code: FR
-      partenaire: Intra-zone euro  - 21 pays (à partir de 2026)
-      flow_code: '1'
-      pays_importateur: France
-      pays_exportateur: Intra-zone euro  - 21 pays (à partir de 2026)
-      pays_importateur_code: FR
-      pays_exportateur_code: null
-      niveau_partenaire: agregat_zone_euro
-      mois: '2024-01-01'
-      annee: 2024
-      valeur_en_euros: 0.0
-      quantite_par_100kg: 0.9
-      quantite_complementaire: null
-      declarant_dans_ue: true
-    - declarant_code: FR
-      partenaire: Pays et territoires non déterminés dans le cadre des échanges avec les pays tiers
-      flow_code: '1'
-      pays_importateur: France
-      pays_exportateur: Pays et territoires non déterminés dans le cadre des échanges avec les pays tiers
-      pays_importateur_code: FR
-      pays_exportateur_code: null
-      niveau_partenaire: categorie_speciale
-      mois: '2024-01-01'
-      annee: 2024
-      valeur_en_euros: 0.0
-      quantite_par_100kg: 0.9
-      quantite_complementaire: null
-      declarant_dans_ue: true
-- name: eurostat_importations_france_exclut_exports_et_autres_declarants
-  model: metabase_eurostat_importations_france
-  given:
-  - input: ref('int_eurostat_echanges')
-    rows: &id003
-    - frequence: Monthly
-      time_period: 2013-06
-      mois: '2013-06-01'
-      annee: 2013
-      declarant_code: HR
-      declarant: HR
-      partenaire: Espagne
-      niveau_partenaire: pays_ou_territoire
-      pays_importateur: HR
-      pays_exportateur: Espagne
-      pays_importateur_code: HR
-      pays_exportateur_code: null
-      flow_code: '1'
-      flow: IMPORTATION
-      product_code: '01062000'
-      product: Reptiles vivants
-      unite_complementaire: p/st
-      valeur_en_euros: 10
-      quantite_par_100kg: 0.1
-      quantite_complementaire: null
-      declarant_dans_ue: false
-      declarant_debut_ue: '2013-07-01'
-      declarant_fin_ue: null
-      api_updated: '2026-11-13T11:00:00+01:00'
-      extracted_at: '2026-12-03 16:56:39'
-    - frequence: Monthly
-      time_period: 2013-07
-      mois: '2013-07-01'
-      annee: 2013
-      declarant_code: HR
-      declarant: HR
-      partenaire: Espagne
-      niveau_partenaire: pays_ou_territoire
-      pays_importateur: HR
-      pays_exportateur: Espagne
-      pays_importateur_code: HR
-      pays_exportateur_code: null
-      flow_code: '1'
-      flow: IMPORTATION
-      product_code: '01062000'
-      product: Reptiles vivants
-      unite_complementaire: p/st
-      valeur_en_euros: 10
-      quantite_par_100kg: 0.1
-      quantite_complementaire: null
-      declarant_dans_ue: true
-      declarant_debut_ue: '2013-07-01'
-      declarant_fin_ue: null
-      api_updated: '2026-11-13T11:00:00+01:00'
-      extracted_at: '2026-12-03 16:56:39'
-    - frequence: Monthly
-      time_period: 2020-01
-      mois: '2020-01-01'
-      annee: 2020
-      declarant_code: GB
-      declarant: GB
-      partenaire: Espagne
-      niveau_partenaire: pays_ou_territoire
-      pays_importateur: GB
-      pays_exportateur: Espagne
-      pays_importateur_code: GB
-      pays_exportateur_code: null
-      flow_code: '1'
-      flow: IMPORTATION
-      product_code: '01062000'
-      product: Reptiles vivants
-      unite_complementaire: p/st
-      valeur_en_euros: 10
-      quantite_par_100kg: 0.1
-      quantite_complementaire: null
-      declarant_dans_ue: true
-      declarant_debut_ue: '1973-01-01'
-      declarant_fin_ue: '2020-02-01'
-      api_updated: '2026-11-13T11:00:00+01:00'
-      extracted_at: '2026-12-03 16:56:39'
-    - frequence: Monthly
-      time_period: 2020-02
-      mois: '2020-02-01'
-      annee: 2020
-      declarant_code: GB
-      declarant: GB
-      partenaire: Espagne
-      niveau_partenaire: pays_ou_territoire
-      pays_importateur: GB
-      pays_exportateur: Espagne
-      pays_importateur_code: GB
-      pays_exportateur_code: null
-      flow_code: '1'
-      flow: IMPORTATION
-      product_code: '01062000'
-      product: Reptiles vivants
-      unite_complementaire: p/st
-      valeur_en_euros: 10
-      quantite_par_100kg: 0.1
-      quantite_complementaire: null
-      declarant_dans_ue: false
-      declarant_debut_ue: '1973-01-01'
-      declarant_fin_ue: '2020-02-01'
-      api_updated: '2026-11-13T11:00:00+01:00'
-      extracted_at: '2026-12-03 16:56:39'
-    - frequence: Monthly
-      time_period: 2024-01
-      mois: '2024-01-01'
-      annee: 2024
-      declarant_code: FR
-      declarant: FR
-      partenaire: Espagne
-      niveau_partenaire: pays_ou_territoire
-      pays_importateur: FR
-      pays_exportateur: Espagne
-      pays_importateur_code: FR
-      pays_exportateur_code: null
-      flow_code: '1'
-      flow: IMPORTATION
-      product_code: '01062000'
-      product: Reptiles vivants
-      unite_complementaire: p/st
-      valeur_en_euros: 10
-      quantite_par_100kg: 0.1
-      quantite_complementaire: null
-      declarant_dans_ue: true
-      declarant_debut_ue: '1958-01-01'
-      declarant_fin_ue: null
-      api_updated: '2026-11-13T11:00:00+01:00'
-      extracted_at: '2026-12-03 16:56:39'
-    - frequence: Monthly
-      time_period: 2024-01
-      mois: '2024-01-01'
-      annee: 2024
-      declarant_code: FR
-      declarant: FR
-      partenaire: Espagne
-      niveau_partenaire: pays_ou_territoire
-      pays_importateur: Espagne
-      pays_exportateur: FR
-      pays_importateur_code: null
-      pays_exportateur_code: FR
-      flow_code: '2'
-      flow: EXPORTATION
-      product_code: '01062000'
-      product: Reptiles vivants
-      unite_complementaire: p/st
-      valeur_en_euros: 10
-      quantite_par_100kg: 0.1
-      quantite_complementaire: null
-      declarant_dans_ue: true
-      declarant_debut_ue: '1958-01-01'
-      declarant_fin_ue: null
-      api_updated: '2026-11-13T11:00:00+01:00'
-      extracted_at: '2026-12-03 16:56:39'
-  expect:
-    rows:
-    - declarant_code: FR
-      time_period: 2024-01
-      flow_code: '1'
-- name: eurostat_ue_change_au_mois_adhesion_et_sortie
-  model: metabase_eurostat_importations_ue
-  given:
-  - input: ref('int_eurostat_echanges')
-    rows: *id003
-  expect:
-    rows:
-    - declarant_code: HR
-      time_period: 2013-07
-      flow_code: '1'
-    - declarant_code: GB
-      time_period: 2020-01
-      flow_code: '1'
-    - declarant_code: FR
-      time_period: 2024-01
-      flow_code: '1'
-- name: eurostat_cohorte_constante_reste_depuis_2013
-  model: metabase_eurostat_importations_ue_constante
-  given:
-  - input: ref('int_eurostat_echanges')
-    rows:
-    - frequence: Monthly
-      time_period: 2023-01
-      mois: '2023-01-01'
-      annee: 2023
-      declarant_code: HR
-      declarant: HR
-      partenaire: Espagne
-      niveau_partenaire: pays_ou_territoire
-      pays_importateur: HR
-      pays_exportateur: Espagne
-      pays_importateur_code: HR
-      pays_exportateur_code: null
-      flow_code: '1'
-      flow: IMPORTATION
-      product_code: '01062000'
-      product: Reptiles vivants
-      unite_complementaire: p/st
-      valeur_en_euros: 10
-      quantite_par_100kg: 0.1
-      quantite_complementaire: null
-      declarant_dans_ue: true
-      declarant_debut_ue: '2013-07-01'
-      declarant_fin_ue: null
-      api_updated: '2026-11-13T11:00:00+01:00'
-      extracted_at: '2026-12-03 16:56:39'
-    - frequence: Monthly
-      time_period: 2019-01
-      mois: '2019-01-01'
-      annee: 2019
-      declarant_code: GB
-      declarant: GB
-      partenaire: Espagne
-      niveau_partenaire: pays_ou_territoire
-      pays_importateur: GB
-      pays_exportateur: Espagne
-      pays_importateur_code: GB
-      pays_exportateur_code: null
-      flow_code: '1'
-      flow: IMPORTATION
-      product_code: '01062000'
-      product: Reptiles vivants
-      unite_complementaire: p/st
-      valeur_en_euros: 10
-      quantite_par_100kg: 0.1
-      quantite_complementaire: null
-      declarant_dans_ue: true
-      declarant_debut_ue: '1973-01-01'
-      declarant_fin_ue: '2020-02-01'
-      api_updated: '2026-11-13T11:00:00+01:00'
-      extracted_at: '2026-12-03 16:56:39'
-    - frequence: Monthly
-      time_period: 2023-01
-      mois: '2023-01-01'
-      annee: 2023
-      declarant_code: FR
-      declarant: FR
-      partenaire: Espagne
-      niveau_partenaire: pays_ou_territoire
-      pays_importateur: FR
-      pays_exportateur: Espagne
-      pays_importateur_code: FR
-      pays_exportateur_code: null
-      flow_code: '1'
-      flow: IMPORTATION
-      product_code: '01062000'
-      product: Reptiles vivants
-      unite_complementaire: p/st
-      valeur_en_euros: 10
-      quantite_par_100kg: 0.1
-      quantite_complementaire: null
-      declarant_dans_ue: true
-      declarant_debut_ue: '1958-01-01'
-      declarant_fin_ue: null
-      api_updated: '2026-11-13T11:00:00+01:00'
-      extracted_at: '2026-12-03 16:56:39'
-    - frequence: Monthly
-      time_period: 2024-01
-      mois: '2024-01-01'
-      annee: 2024
-      declarant_code: FR
-      declarant: FR
-      partenaire: Espagne
-      niveau_partenaire: pays_ou_territoire
-      pays_importateur: FR
-      pays_exportateur: Espagne
-      pays_importateur_code: FR
-      pays_exportateur_code: null
-      flow_code: '1'
-      flow: IMPORTATION
-      product_code: '01062000'
-      product: Reptiles vivants
-      unite_complementaire: p/st
-      valeur_en_euros: 10
-      quantite_par_100kg: 0.1
-      quantite_complementaire: null
-      declarant_dans_ue: true
-      declarant_debut_ue: '1958-01-01'
-      declarant_fin_ue: null
-      api_updated: '2026-11-13T11:00:00+01:00'
-      extracted_at: '2026-12-03 16:56:39'
-    - frequence: Monthly
-      time_period: 2024-01
-      mois: '2024-01-01'
-      annee: 2024
-      declarant_code: FR
-      declarant: FR
-      partenaire: Espagne
-      niveau_partenaire: pays_ou_territoire
-      pays_importateur: Espagne
-      pays_exportateur: FR
-      pays_importateur_code: null
-      pays_exportateur_code: FR
-      flow_code: '2'
-      flow: EXPORTATION
-      product_code: '01062000'
-      product: Reptiles vivants
-      unite_complementaire: p/st
-      valeur_en_euros: 10
-      quantite_par_100kg: 0.1
-      quantite_complementaire: null
-      declarant_dans_ue: true
-      declarant_debut_ue: '1958-01-01'
-      declarant_fin_ue: null
-      api_updated: '2026-11-13T11:00:00+01:00'
-      extracted_at: '2026-12-03 16:56:39'
-  expect:
-    rows:
-    - declarant_code: FR
-      time_period: 2023-01
-      flow_code: '1'
-    - declarant_code: FR
-      time_period: 2024-01
-      flow_code: '1'
+  - name: eurostat_roles_niveaux_et_declarations_miroir
+    model: int_eurostat_echanges
+    given:
+      - input: ref('raw_eurostat_mensuel')
+        rows:
+          - frequence: Monthly
+            reporter_code: FR
+            reporter: France
+            partner: Espagne
+            product_code: "01062000"
+            product: Reptiles vivants
+            flow_code: "1"
+            flow: IMPORTATION
+            time_period: 2024-01
+            valeur_en_euros: 0.0
+            quantite_par_100kg: 0.9
+            quantite_complementaire: null
+            unite_complementaire: p/st
+            api_updated: "2026-11-13T11:00:00+01:00"
+            extracted_at: "2026-12-03 16:56:39"
+          - frequence: Monthly
+            reporter_code: FR
+            reporter: France
+            partner: Espagne
+            product_code: "01062000"
+            product: Reptiles vivants
+            flow_code: "2"
+            flow: EXPORTATION
+            time_period: 2024-01
+            valeur_en_euros: 0.0
+            quantite_par_100kg: 0.9
+            quantite_complementaire: null
+            unite_complementaire: p/st
+            api_updated: "2026-11-13T11:00:00+01:00"
+            extracted_at: "2026-12-03 16:56:39"
+          - frequence: Monthly
+            reporter_code: ES
+            reporter: Espagne
+            partner: France
+            product_code: "01062000"
+            product: Reptiles vivants
+            flow_code: "2"
+            flow: EXPORTATION
+            time_period: 2024-01
+            valeur_en_euros: 0.0
+            quantite_par_100kg: 0.9
+            quantite_complementaire: null
+            unite_complementaire: p/st
+            api_updated: "2026-11-13T11:00:00+01:00"
+            extracted_at: "2026-12-03 16:56:39"
+          - frequence: Monthly
+            reporter_code: FR
+            reporter: France
+            partner: Tous les pays du monde
+            product_code: "01062000"
+            product: Reptiles vivants
+            flow_code: "1"
+            flow: IMPORTATION
+            time_period: 2024-01
+            valeur_en_euros: 0.0
+            quantite_par_100kg: 0.9
+            quantite_complementaire: null
+            unite_complementaire: p/st
+            api_updated: "2026-11-13T11:00:00+01:00"
+            extracted_at: "2026-12-03 16:56:39"
+          - frequence: Monthly
+            reporter_code: FR
+            reporter: France
+            partner: Intra-UE
+            product_code: "01062000"
+            product: Reptiles vivants
+            flow_code: "1"
+            flow: IMPORTATION
+            time_period: 2024-01
+            valeur_en_euros: 0.0
+            quantite_par_100kg: 0.9
+            quantite_complementaire: null
+            unite_complementaire: p/st
+            api_updated: "2026-11-13T11:00:00+01:00"
+            extracted_at: "2026-12-03 16:56:39"
+          - frequence: Monthly
+            reporter_code: FR
+            reporter: France
+            partner: Extra-UE27 (à partir de 2020)
+            product_code: "01062000"
+            product: Reptiles vivants
+            flow_code: "1"
+            flow: IMPORTATION
+            time_period: 2024-01
+            valeur_en_euros: 0.0
+            quantite_par_100kg: 0.9
+            quantite_complementaire: null
+            unite_complementaire: p/st
+            api_updated: "2026-11-13T11:00:00+01:00"
+            extracted_at: "2026-12-03 16:56:39"
+          - frequence: Monthly
+            reporter_code: FR
+            reporter: France
+            partner: Intra-zone euro  - 21 pays (à partir de 2026)
+            product_code: "01062000"
+            product: Reptiles vivants
+            flow_code: "1"
+            flow: IMPORTATION
+            time_period: 2024-01
+            valeur_en_euros: 0.0
+            quantite_par_100kg: 0.9
+            quantite_complementaire: null
+            unite_complementaire: p/st
+            api_updated: "2026-11-13T11:00:00+01:00"
+            extracted_at: "2026-12-03 16:56:39"
+          - frequence: Monthly
+            reporter_code: FR
+            reporter: France
+            partner: Pays et territoires non déterminés dans le cadre des échanges avec les pays tiers
+            product_code: "01062000"
+            product: Reptiles vivants
+            flow_code: "1"
+            flow: IMPORTATION
+            time_period: 2024-01
+            valeur_en_euros: 0.0
+            quantite_par_100kg: 0.9
+            quantite_complementaire: null
+            unite_complementaire: p/st
+            api_updated: "2026-11-13T11:00:00+01:00"
+            extracted_at: "2026-12-03 16:56:39"
+    expect:
+      rows:
+        - declarant_code: FR
+          partenaire: Espagne
+          flow_code: "1"
+          pays_importateur: France
+          pays_exportateur: Espagne
+          pays_importateur_code: FR
+          pays_exportateur_code: null
+          niveau_partenaire: pays_ou_territoire
+          mois: "2024-01-01"
+          annee: 2024
+          valeur_en_euros: 0.0
+          quantite_par_100kg: 0.9
+          quantite_complementaire: null
+          declarant_dans_ue: true
+        - declarant_code: FR
+          partenaire: Espagne
+          flow_code: "2"
+          pays_importateur: Espagne
+          pays_exportateur: France
+          pays_importateur_code: null
+          pays_exportateur_code: FR
+          niveau_partenaire: pays_ou_territoire
+          mois: "2024-01-01"
+          annee: 2024
+          valeur_en_euros: 0.0
+          quantite_par_100kg: 0.9
+          quantite_complementaire: null
+          declarant_dans_ue: true
+        - declarant_code: ES
+          partenaire: France
+          flow_code: "2"
+          pays_importateur: France
+          pays_exportateur: Espagne
+          pays_importateur_code: null
+          pays_exportateur_code: ES
+          niveau_partenaire: pays_ou_territoire
+          mois: "2024-01-01"
+          annee: 2024
+          valeur_en_euros: 0.0
+          quantite_par_100kg: 0.9
+          quantite_complementaire: null
+          declarant_dans_ue: true
+        - declarant_code: FR
+          partenaire: Tous les pays du monde
+          flow_code: "1"
+          pays_importateur: France
+          pays_exportateur: Tous les pays du monde
+          pays_importateur_code: FR
+          pays_exportateur_code: null
+          niveau_partenaire: monde
+          mois: "2024-01-01"
+          annee: 2024
+          valeur_en_euros: 0.0
+          quantite_par_100kg: 0.9
+          quantite_complementaire: null
+          declarant_dans_ue: true
+        - declarant_code: FR
+          partenaire: Intra-UE
+          flow_code: "1"
+          pays_importateur: France
+          pays_exportateur: Intra-UE
+          pays_importateur_code: FR
+          pays_exportateur_code: null
+          niveau_partenaire: agregat_ue
+          mois: "2024-01-01"
+          annee: 2024
+          valeur_en_euros: 0.0
+          quantite_par_100kg: 0.9
+          quantite_complementaire: null
+          declarant_dans_ue: true
+        - declarant_code: FR
+          partenaire: Extra-UE27 (à partir de 2020)
+          flow_code: "1"
+          pays_importateur: France
+          pays_exportateur: Extra-UE27 (à partir de 2020)
+          pays_importateur_code: FR
+          pays_exportateur_code: null
+          niveau_partenaire: agregat_ue
+          mois: "2024-01-01"
+          annee: 2024
+          valeur_en_euros: 0.0
+          quantite_par_100kg: 0.9
+          quantite_complementaire: null
+          declarant_dans_ue: true
+        - declarant_code: FR
+          partenaire: Intra-zone euro  - 21 pays (à partir de 2026)
+          flow_code: "1"
+          pays_importateur: France
+          pays_exportateur: Intra-zone euro  - 21 pays (à partir de 2026)
+          pays_importateur_code: FR
+          pays_exportateur_code: null
+          niveau_partenaire: agregat_zone_euro
+          mois: "2024-01-01"
+          annee: 2024
+          valeur_en_euros: 0.0
+          quantite_par_100kg: 0.9
+          quantite_complementaire: null
+          declarant_dans_ue: true
+        - declarant_code: FR
+          partenaire: Pays et territoires non déterminés dans le cadre des échanges avec les pays tiers
+          flow_code: "1"
+          pays_importateur: France
+          pays_exportateur: Pays et territoires non déterminés dans le cadre des échanges avec les pays tiers
+          pays_importateur_code: FR
+          pays_exportateur_code: null
+          niveau_partenaire: categorie_speciale
+          mois: "2024-01-01"
+          annee: 2024
+          valeur_en_euros: 0.0
+          quantite_par_100kg: 0.9
+          quantite_complementaire: null
+          declarant_dans_ue: true
+  - name: eurostat_importations_france_exclut_exports_et_autres_declarants
+    model: metabase_eurostat_importations_france
+    given:
+      - input: ref('int_eurostat_echanges')
+        rows: &id003
+          - frequence: Monthly
+            time_period: 2013-06
+            mois: "2013-06-01"
+            annee: 2013
+            declarant_code: HR
+            declarant: HR
+            partenaire: Espagne
+            niveau_partenaire: pays_ou_territoire
+            pays_importateur: HR
+            pays_exportateur: Espagne
+            pays_importateur_code: HR
+            pays_exportateur_code: null
+            flow_code: "1"
+            flow: IMPORTATION
+            product_code: "01062000"
+            product: Reptiles vivants
+            unite_complementaire: p/st
+            valeur_en_euros: 10
+            quantite_par_100kg: 0.1
+            quantite_complementaire: null
+            declarant_dans_ue: false
+            declarant_debut_ue: "2013-07-01"
+            declarant_fin_ue: null
+            api_updated: "2026-11-13T11:00:00+01:00"
+            extracted_at: "2026-12-03 16:56:39"
+          - frequence: Monthly
+            time_period: 2013-07
+            mois: "2013-07-01"
+            annee: 2013
+            declarant_code: HR
+            declarant: HR
+            partenaire: Espagne
+            niveau_partenaire: pays_ou_territoire
+            pays_importateur: HR
+            pays_exportateur: Espagne
+            pays_importateur_code: HR
+            pays_exportateur_code: null
+            flow_code: "1"
+            flow: IMPORTATION
+            product_code: "01062000"
+            product: Reptiles vivants
+            unite_complementaire: p/st
+            valeur_en_euros: 10
+            quantite_par_100kg: 0.1
+            quantite_complementaire: null
+            declarant_dans_ue: true
+            declarant_debut_ue: "2013-07-01"
+            declarant_fin_ue: null
+            api_updated: "2026-11-13T11:00:00+01:00"
+            extracted_at: "2026-12-03 16:56:39"
+          - frequence: Monthly
+            time_period: 2020-01
+            mois: "2020-01-01"
+            annee: 2020
+            declarant_code: GB
+            declarant: GB
+            partenaire: Espagne
+            niveau_partenaire: pays_ou_territoire
+            pays_importateur: GB
+            pays_exportateur: Espagne
+            pays_importateur_code: GB
+            pays_exportateur_code: null
+            flow_code: "1"
+            flow: IMPORTATION
+            product_code: "01062000"
+            product: Reptiles vivants
+            unite_complementaire: p/st
+            valeur_en_euros: 10
+            quantite_par_100kg: 0.1
+            quantite_complementaire: null
+            declarant_dans_ue: true
+            declarant_debut_ue: "1973-01-01"
+            declarant_fin_ue: "2020-02-01"
+            api_updated: "2026-11-13T11:00:00+01:00"
+            extracted_at: "2026-12-03 16:56:39"
+          - frequence: Monthly
+            time_period: 2020-02
+            mois: "2020-02-01"
+            annee: 2020
+            declarant_code: GB
+            declarant: GB
+            partenaire: Espagne
+            niveau_partenaire: pays_ou_territoire
+            pays_importateur: GB
+            pays_exportateur: Espagne
+            pays_importateur_code: GB
+            pays_exportateur_code: null
+            flow_code: "1"
+            flow: IMPORTATION
+            product_code: "01062000"
+            product: Reptiles vivants
+            unite_complementaire: p/st
+            valeur_en_euros: 10
+            quantite_par_100kg: 0.1
+            quantite_complementaire: null
+            declarant_dans_ue: false
+            declarant_debut_ue: "1973-01-01"
+            declarant_fin_ue: "2020-02-01"
+            api_updated: "2026-11-13T11:00:00+01:00"
+            extracted_at: "2026-12-03 16:56:39"
+          - frequence: Monthly
+            time_period: 2024-01
+            mois: "2024-01-01"
+            annee: 2024
+            declarant_code: FR
+            declarant: FR
+            partenaire: Espagne
+            niveau_partenaire: pays_ou_territoire
+            pays_importateur: FR
+            pays_exportateur: Espagne
+            pays_importateur_code: FR
+            pays_exportateur_code: null
+            flow_code: "1"
+            flow: IMPORTATION
+            product_code: "01062000"
+            product: Reptiles vivants
+            unite_complementaire: p/st
+            valeur_en_euros: 10
+            quantite_par_100kg: 0.1
+            quantite_complementaire: null
+            declarant_dans_ue: true
+            declarant_debut_ue: "1958-01-01"
+            declarant_fin_ue: null
+            api_updated: "2026-11-13T11:00:00+01:00"
+            extracted_at: "2026-12-03 16:56:39"
+          - frequence: Monthly
+            time_period: 2024-01
+            mois: "2024-01-01"
+            annee: 2024
+            declarant_code: FR
+            declarant: FR
+            partenaire: Espagne
+            niveau_partenaire: pays_ou_territoire
+            pays_importateur: Espagne
+            pays_exportateur: FR
+            pays_importateur_code: null
+            pays_exportateur_code: FR
+            flow_code: "2"
+            flow: EXPORTATION
+            product_code: "01062000"
+            product: Reptiles vivants
+            unite_complementaire: p/st
+            valeur_en_euros: 10
+            quantite_par_100kg: 0.1
+            quantite_complementaire: null
+            declarant_dans_ue: true
+            declarant_debut_ue: "1958-01-01"
+            declarant_fin_ue: null
+            api_updated: "2026-11-13T11:00:00+01:00"
+            extracted_at: "2026-12-03 16:56:39"
+    expect:
+      rows:
+        - declarant_code: FR
+          time_period: 2024-01
+          flow_code: "1"
+  - name: eurostat_ue_change_au_mois_adhesion_et_sortie
+    model: metabase_eurostat_importations_ue
+    given:
+      - input: ref('int_eurostat_echanges')
+        rows: *id003
+    expect:
+      rows:
+        - declarant_code: HR
+          time_period: 2013-07
+          flow_code: "1"
+        - declarant_code: GB
+          time_period: 2020-01
+          flow_code: "1"
+        - declarant_code: FR
+          time_period: 2024-01
+          flow_code: "1"
+  - name: eurostat_cohorte_constante_reste_depuis_2013
+    model: metabase_eurostat_importations_ue_constante
+    given:
+      - input: ref('int_eurostat_echanges')
+        rows:
+          - frequence: Monthly
+            time_period: 2023-01
+            mois: "2023-01-01"
+            annee: 2023
+            declarant_code: HR
+            declarant: HR
+            partenaire: Espagne
+            niveau_partenaire: pays_ou_territoire
+            pays_importateur: HR
+            pays_exportateur: Espagne
+            pays_importateur_code: HR
+            pays_exportateur_code: null
+            flow_code: "1"
+            flow: IMPORTATION
+            product_code: "01062000"
+            product: Reptiles vivants
+            unite_complementaire: p/st
+            valeur_en_euros: 10
+            quantite_par_100kg: 0.1
+            quantite_complementaire: null
+            declarant_dans_ue: true
+            declarant_debut_ue: "2013-07-01"
+            declarant_fin_ue: null
+            api_updated: "2026-11-13T11:00:00+01:00"
+            extracted_at: "2026-12-03 16:56:39"
+          - frequence: Monthly
+            time_period: 2019-01
+            mois: "2019-01-01"
+            annee: 2019
+            declarant_code: GB
+            declarant: GB
+            partenaire: Espagne
+            niveau_partenaire: pays_ou_territoire
+            pays_importateur: GB
+            pays_exportateur: Espagne
+            pays_importateur_code: GB
+            pays_exportateur_code: null
+            flow_code: "1"
+            flow: IMPORTATION
+            product_code: "01062000"
+            product: Reptiles vivants
+            unite_complementaire: p/st
+            valeur_en_euros: 10
+            quantite_par_100kg: 0.1
+            quantite_complementaire: null
+            declarant_dans_ue: true
+            declarant_debut_ue: "1973-01-01"
+            declarant_fin_ue: "2020-02-01"
+            api_updated: "2026-11-13T11:00:00+01:00"
+            extracted_at: "2026-12-03 16:56:39"
+          - frequence: Monthly
+            time_period: 2023-01
+            mois: "2023-01-01"
+            annee: 2023
+            declarant_code: FR
+            declarant: FR
+            partenaire: Espagne
+            niveau_partenaire: pays_ou_territoire
+            pays_importateur: FR
+            pays_exportateur: Espagne
+            pays_importateur_code: FR
+            pays_exportateur_code: null
+            flow_code: "1"
+            flow: IMPORTATION
+            product_code: "01062000"
+            product: Reptiles vivants
+            unite_complementaire: p/st
+            valeur_en_euros: 10
+            quantite_par_100kg: 0.1
+            quantite_complementaire: null
+            declarant_dans_ue: true
+            declarant_debut_ue: "1958-01-01"
+            declarant_fin_ue: null
+            api_updated: "2026-11-13T11:00:00+01:00"
+            extracted_at: "2026-12-03 16:56:39"
+          - frequence: Monthly
+            time_period: 2024-01
+            mois: "2024-01-01"
+            annee: 2024
+            declarant_code: FR
+            declarant: FR
+            partenaire: Espagne
+            niveau_partenaire: pays_ou_territoire
+            pays_importateur: FR
+            pays_exportateur: Espagne
+            pays_importateur_code: FR
+            pays_exportateur_code: null
+            flow_code: "1"
+            flow: IMPORTATION
+            product_code: "01062000"
+            product: Reptiles vivants
+            unite_complementaire: p/st
+            valeur_en_euros: 10
+            quantite_par_100kg: 0.1
+            quantite_complementaire: null
+            declarant_dans_ue: true
+            declarant_debut_ue: "1958-01-01"
+            declarant_fin_ue: null
+            api_updated: "2026-11-13T11:00:00+01:00"
+            extracted_at: "2026-12-03 16:56:39"
+          - frequence: Monthly
+            time_period: 2024-01
+            mois: "2024-01-01"
+            annee: 2024
+            declarant_code: FR
+            declarant: FR
+            partenaire: Espagne
+            niveau_partenaire: pays_ou_territoire
+            pays_importateur: Espagne
+            pays_exportateur: FR
+            pays_importateur_code: null
+            pays_exportateur_code: FR
+            flow_code: "2"
+            flow: EXPORTATION
+            product_code: "01062000"
+            product: Reptiles vivants
+            unite_complementaire: p/st
+            valeur_en_euros: 10
+            quantite_par_100kg: 0.1
+            quantite_complementaire: null
+            declarant_dans_ue: true
+            declarant_debut_ue: "1958-01-01"
+            declarant_fin_ue: null
+            api_updated: "2026-11-13T11:00:00+01:00"
+            extracted_at: "2026-12-03 16:56:39"
+    expect:
+      rows:
+        - declarant_code: FR
+          time_period: 2023-01
+          flow_code: "1"
+        - declarant_code: FR
+          time_period: 2024-01
+          flow_code: "1"

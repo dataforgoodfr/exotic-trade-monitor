@@ -14,13 +14,13 @@ les conservent et les distinguent par `niveau_partenaire`.
 
 ## Niveaux disponibles
 
-| Niveau | Exemples | Usage |
-| --- | --- | --- |
-| `pays_ou_territoire` | Espagne, États-Unis, territoires | Répartition des fournisseurs |
+| Niveau               | Exemples                                            | Usage                                              |
+| -------------------- | --------------------------------------------------- | -------------------------------------------------- |
+| `pays_ou_territoire` | Espagne, États-Unis, territoires                    | Répartition des fournisseurs                       |
 | `categorie_speciale` | Pays non déterminés, confidentialité, avitaillement | Part du détail non attribuable à un pays ordinaire |
-| `monde` | Tous les pays du monde | Total officiel |
-| `agregat_ue` | Intra-UE, Extra-UE et variantes UE27 | Partition UE de composition choisie |
-| `agregat_zone_euro` | Intra/Extra-zone euro et variantes | Partition de zone euro choisie |
+| `monde`              | Tous les pays du monde                              | Total officiel                                     |
+| `agregat_ue`         | Intra-UE, Extra-UE et variantes UE27                | Partition UE de composition choisie                |
+| `agregat_zone_euro`  | Intra/Extra-zone euro et variantes                  | Partition de zone euro choisie                     |
 
 ## Consigne Metabase
 
@@ -54,6 +54,11 @@ Une valeur NULL n'est pas un zéro. Les quantités complémentaires doivent êtr
 avec leur unité ; ne pas déduire un nombre d'animaux du poids. Comparer des années
 sur des mois équivalents. Une cohorte UE constante corrige les entrées/sorties de pays,
 mais pas les données manquantes.
+
+L'appartenance UE est calculée dans le modèle intermédiaire à partir de la macro
+`eurostat_periodes_ue`, puis utilisée par les modèles Metabase. Elle n'est plus calculée
+dans l'ingestion Python ni exposée par le modèle raw. Les anciens CSV contenant
+`pays_dans_ue` restent lisibles : cette colonne supplémentaire est ignorée.
 
 Le classement repose sur les libellés français actuels de `DS-045409` : il faut le
 revérifier si ces libellés changent. Le partenaire d'une importation désigne l'origine

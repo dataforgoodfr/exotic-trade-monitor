@@ -10,7 +10,7 @@ models:
     data_tests:
       - dbt_utils.expression_is_true:
           arguments:
-            expression: "valeur_en_euros IS NOT NULL OR quantite_par_100kg IS NOT NULL OR quantite_complementaire IS NOT NULL"
+            expression: valeur_en_euros IS NOT NULL OR quantite_par_100kg IS NOT NULL OR quantite_complementaire IS NOT NULL
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns:
@@ -21,51 +21,51 @@ models:
               - time_period
     columns:
       - name: frequence
-        description: "Fréquence mensuelle de l'extraction."
+        description: Fréquence mensuelle de l'extraction.
         data_tests:
           - not_null
           - accepted_values:
               arguments:
-                values: ['Monthly']
+                values: [Monthly]
       - name: reporter_code
-        description: "Code Eurostat du pays déclarant."
+        description: Code Eurostat du pays déclarant.
         data_tests:
           - not_null
       - name: reporter
-        description: "Libellé du pays déclarant fourni par Eurostat."
+        description: Libellé du pays déclarant fourni par Eurostat.
       - name: partner
-        description: "Libellé du partenaire, pays ou agrégat géographique."
+        description: Libellé du partenaire, pays ou agrégat géographique.
         data_tests:
           - not_null
       - name: product_code
-        description: "Code produit NC8 conservé en texte, avec ses zéros initiaux."
+        description: Code produit NC8 conservé en texte, avec ses zéros initiaux.
         data_tests:
           - not_null
           - dbt_utils.expression_is_true:
               arguments:
-                expression: "~ '^[0-9]{8}$'"
+                expression: ~ '^[0-9]{8}$'
       - name: product
-        description: "Libellé du produit fourni par Eurostat."
+        description: Libellé du produit fourni par Eurostat.
       - name: flow_code
         description: "Code du flux : 1 pour les importations, 2 pour les exportations."
         data_tests:
           - not_null
           - accepted_values:
               arguments:
-                values: ['1', '2']
+                values: ["1", "2"]
       - name: flow
-        description: "Libellé du flux fourni par Eurostat."
+        description: Libellé du flux fourni par Eurostat.
       - name: time_period
-        description: "Mois de référence au format AAAA-MM."
+        description: Mois de référence au format AAAA-MM.
         data_tests:
           - not_null
           - dbt_utils.expression_is_true:
               arguments:
-                expression: "~ '^[0-9]{4}-(0[1-9]|1[0-2])$'"
+                expression: ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'
       - name: valeur_en_euros
-        description: "Valeur commerciale en euros, nulle si absente. Les zéros sont conservés."
+        description: Valeur commerciale en euros, nulle si absente. Les zéros sont conservés.
       - name: quantite_par_100kg
-        description: "Masse nette en centaines de kg (QUANTITY_IN_100KG), sans conversion, nulle si absente."
+        description: Masse nette en centaines de kg (QUANTITY_IN_100KG), sans conversion, nulle si absente.
       - name: quantite_complementaire
         description: >
           Quantité complémentaire, nulle si absente. À interpréter avec unite_complementaire.
@@ -74,9 +74,7 @@ models:
           Unité issue du référentiel NC8 vérifié sur 2013–2026 : p/st correspond
           au nombre d'individus pour les codes concernés. Nulle si aucune unité
           supplémentaire n'est définie, ou si le produit ou millésime n'a pas été vérifié.
-      - name: pays_dans_ue
-        description: "Appartenance du pays déclarant à l'UE pour le mois considéré, calculée par l'ingestion."
       - name: api_updated
-        description: "Date de mise à jour annoncée par Eurostat, avec fuseau horaire."
+        description: Date de mise à jour annoncée par Eurostat, avec fuseau horaire.
       - name: extracted_at
-        description: "Date et heure d'extraction enregistrées par l'ingestion."
+        description: Date et heure d'extraction enregistrées par l'ingestion.
