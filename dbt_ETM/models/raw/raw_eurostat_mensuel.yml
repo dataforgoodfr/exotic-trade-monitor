@@ -8,6 +8,9 @@ models:
       Les partenaires incluent des agrégats géographiques : ne pas les additionner
       aux pays individuels sans sélection préalable.
     data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "valeur_en_euros IS NOT NULL OR quantite_par_100kg IS NOT NULL OR quantite_complementaire IS NOT NULL"
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns:
@@ -15,7 +18,6 @@ models:
               - partner
               - product_code
               - flow_code
-              - indicator
               - time_period
     columns:
       - name: frequence
@@ -53,13 +55,6 @@ models:
                 values: ['1', '2']
       - name: flow
         description: "Libellé du flux fourni par Eurostat."
-      - name: indicator
-        description: "Indicateur commercial extrait, exprimé en euros."
-        data_tests:
-          - not_null
-          - accepted_values:
-              arguments:
-                values: ['VALUE_IN_EUROS']
       - name: time_period
         description: "Mois de référence au format AAAA-MM."
         data_tests:
@@ -68,10 +63,18 @@ models:
               arguments:
                 expression: "~ '^[0-9]{4}-(0[1-9]|1[0-2])$'"
       - name: valeur_en_euros
-        description: "Valeur commerciale en euros. Un zéro reste une valeur renseignée."
-        data_tests:
-          - not_null
-      - name: pays_in_ue
+        description: "Valeur commerciale en euros, nulle si absente. Les zéros sont conservés."
+      - name: quantite_par_100kg
+        description: "Masse nette en centaines de kg (QUANTITY_IN_100KG), sans conversion, nulle si absente."
+      - name: quantite_complementaire
+        description: >
+          Quantité complémentaire, nulle si absente. À interpréter avec unite_complementaire.
+      - name: unite_complementaire
+        description: >
+          Unité issue du référentiel NC8 vérifié sur 2013–2026 : p/st correspond
+          au nombre d'individus pour les codes concernés. Nulle si aucune unité
+          supplémentaire n'est définie, ou si le produit ou millésime n'a pas été vérifié.
+      - name: pays_dans_ue
         description: "Appartenance du pays déclarant à l'UE pour le mois considéré, calculée par l'ingestion."
       - name: api_updated
         description: "Date de mise à jour annoncée par Eurostat, avec fuseau horaire."
