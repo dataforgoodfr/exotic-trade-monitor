@@ -80,7 +80,7 @@ class LoadConfig(BaseModel):
 
     @field_validator("input_sources", mode="after")
     @classmethod
-    def _resolve_input_sources(cls, value: Path) -> Path:
+    def _resolve_input_sources(_cls, value: Path) -> Path:
         """Ancre le chemin relatif sur la racine du dépôt, pas sur le CWD.
 
         config.yaml reste portable (chemin relatif), mais les écritures des
