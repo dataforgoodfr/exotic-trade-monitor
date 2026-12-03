@@ -67,14 +67,14 @@ def run() -> None:
             shutil.rmtree(CONFIG.eurostat_output_dir)
         CONFIG.eurostat_output_dir.mkdir(parents=True, exist_ok=True)
 
-        output_file = CONFIG.eurostat_output_dir / "commerce_france_NC01_0301.csv"
+        output_file = CONFIG.eurostat_output_dir / CONFIG.eurostat.output_file
         final_df.to_csv(
             output_file,
             index=False,
             sep=",",
             encoding="utf-8-sig",  # utf-8-sig évite les soucis d'accents dans Excel/SQL
         )
-        logger.info("✅ Export terminé : commerce_france_NC01_0301.csv")
+        logger.info("✅ Export terminé : %s", output_file.name)
     else:
         logger.warning("Aucune donnée récupérée.")
 

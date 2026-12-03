@@ -58,6 +58,7 @@ class EurostatConfig(BaseModel):
     time: list[str]
     indicator: str
     output_dir: Path
+    output_file: str
 
 
 class CellarConfig(BaseModel):

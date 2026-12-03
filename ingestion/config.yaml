@@ -28,3 +28,4 @@ eurostat: # load_source/eurostat.py
   time: ["2021", "2022", "2023", "2024", "2025"]
   indicator: VALUE_IN_EUROS # ou QUANTITY_IN_KG
   output_dir: eurostat/last_version
+  output_file: commerce_france_NC01_0301.csv
