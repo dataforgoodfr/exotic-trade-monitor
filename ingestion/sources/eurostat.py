@@ -89,7 +89,7 @@ PRODUCTS = [
 FLOWS = ["1", "2"]  # 1 = Import, 2 = Export
 FREQ = "M"  # "A" = annuel, "M" = mensuel
 # De START_YEAR jusqu'à l'année en cours (décision PO : analyse des données depuis 2013)
-START_YEAR = 2023
+START_YEAR = 2013
 
 if FREQ == "A":
     TIME = compute_years(datetime.now().year - START_YEAR + 1)
@@ -167,6 +167,7 @@ def parse_jsonstat(data: dict) -> pd.DataFrame:
 # PROGRAMME PRINCIPAL
 # ---------------------------------------------------------
 def run() -> None:
+    run_started_at = perf_counter()  # Durée totale, archivage et export inclus
     # Utilisé pour ajouter la date d'extraction dans le jeu de données
     extracted_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
@@ -176,6 +177,9 @@ def run() -> None:
         periods_by_year.setdefault(period[:4], []).append(period)
 
     all_data = []
+    batch_count = 0
+    empty_batches = 0
+    response_bytes = 0
     for reporter in REPORTERS:
         for year, periods in periods_by_year.items():
             print(
@@ -188,12 +192,15 @@ def run() -> None:
                 PRODUCTS, FLOWS, periods, reporter, FREQ, INDICATOR, metrics=metrics
             )
             df = parse_jsonstat(raw)
+            batch_count += 1
+            response_bytes += metrics["response_bytes"]
             print(
                 f"Lot {reporter}/{year} : {perf_counter() - started_at:.2f} s | "
                 f"JSON décompressé={metrics['response_bytes'] / 1024:.1f} Kio | "
                 f"{len(df)} valeurs renseignées"
             )
             if df.empty:
+                empty_batches += 1
                 print(f"Aucune valeur renseignée : pays={reporter}, année={year}.")
                 continue
             df["reporter_query"] = reporter  # Code pays conservé avec le libellé
@@ -216,10 +223,7 @@ def run() -> None:
 
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-        output_file = (
-            OUTPUT_DIR
-            / f"commerce_eurostat_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
-        )
+        output_file = OUTPUT_DIR / "commerce_eurostat_mensuel.csv"
 
         final_df.to_csv(
             output_file,
@@ -228,6 +232,17 @@ def run() -> None:
             encoding="utf-8-sig",  # utf-8-sig évite les soucis d'accents dans Excel/SQL
         )
         print(f"✅ Export terminé : {output_file.name}")
+        # Résumé affiché uniquement après une écriture réussie.
+        print(f"  Fichier : {output_file}")
+        print(f"  Taille CSV : {output_file.stat().st_size / 1024:.1f} Kio")
+        print(f"  Durée totale : {perf_counter() - run_started_at:.2f} s")
+        print(f"  Lignes exportées : {len(final_df)}")
+        print(f"  Lots traités : {batch_count}, dont {empty_batches} vides")
+        print(f"  JSON décompressé reçu au total : {response_bytes / 1024:.1f} Kio")
+        print(
+            f"  Périmètre demandé : {len(REPORTERS)} pays, {len(PRODUCTS)} produits, "
+            f"{len(FLOWS)} flux ; périodes {min(TIME)} à {max(TIME)}"
+        )
     else:
         raise RuntimeError("Aucune donnée récupérée.")
 
