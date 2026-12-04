@@ -14,7 +14,7 @@ from pathlib import Path
 from botocore.exceptions import BotoCoreError, ClientError
 from tqdm import tqdm
 
-from ingestion.config import BUCKET_NAME
+from ingestion.config import CONFIG
 from ingestion.storage import get_s3_client
 
 TRACKER_FILE = "data_version_tracker.json"
@@ -27,6 +27,7 @@ DATA_EXTENSIONS = (
     ".json",
     ".parquet",
 )  # formats de données qui peuvent être téléchargés
+BUCKET_NAME = CONFIG.cellar.bucket
 
 
 # chercher le fichier tracker local pour comparer état en local vs bucket
