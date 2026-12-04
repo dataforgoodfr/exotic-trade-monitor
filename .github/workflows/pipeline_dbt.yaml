@@ -63,6 +63,9 @@ jobs:
 
       - name: Execute dbt commande - run/test/docs
         # Ne fonctionne pas avec pre-commit sur github - à creuser
+        env:
+          CLEVER_KEY_ID: ${{ secrets.CELLAR_KEY_ID }}
+          CLEVER_KEY_SECRET: ${{ secrets.CELLAR_KEY_SECRET }}
         run: |
           cd dbt_ETM
           uv run dbt deps
