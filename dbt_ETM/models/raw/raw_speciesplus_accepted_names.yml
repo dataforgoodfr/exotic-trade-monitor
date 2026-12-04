@@ -1,0 +1,22 @@
+version: 2
+
+models:
+  - name: raw_speciesplus_accepted_names
+    description: "Noms acceptés associés aux concepts taxonomiques Species+."
+    columns:
+      - name: taxon_concept_id
+        description: "Identifiant du concept taxonomique parent."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('raw_speciesplus')
+                field: id
+      - name: id
+        description: "Identifiant du nom accepté."
+      - name: full_name
+        description: "Nom scientifique accepté."
+      - name: author_year
+        description: "Auteur et année du nom accepté."
+      - name: rank
+        description: "Rang taxonomique du nom accepté."

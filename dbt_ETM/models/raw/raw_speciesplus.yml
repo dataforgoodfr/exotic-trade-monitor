@@ -1,0 +1,56 @@
+version: 2
+
+models:
+  - name: raw_speciesplus
+    description: "Table brute principale des concepts taxonomiques Species+, construite depuis tb_taxon_concepts.csv."
+    columns:
+      - name: id
+        description: "Identifiant unique du concept taxonomique Species+."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: full_name
+        description: "Nom scientifique complet du taxon."
+        data_tests:
+          - not_null
+
+      - name: author_year
+        description: "Auteur et année de description du taxon."
+
+      - name: rank
+        description: "Rang taxonomique du taxon."
+        data_tests:
+          - not_null
+
+      - name: name_status
+        description: "Statut du nom taxonomique dans Species+."
+
+      - name: updated_at
+        description: "Date et heure de dernière mise à jour du taxon dans Species+."
+
+      - name: active
+        description: "Indique si le concept taxonomique est actif."
+        data_tests:
+          - not_null
+
+      - name: cites_listing
+        description: "Statut global d'inscription CITES du taxon."
+
+      - name: eu_listing
+        description: "Statut global d'inscription dans la réglementation de l'Union européenne."
+
+      - name: higher_taxa_kingdom
+        description: "Règne du taxon."
+
+      - name: higher_taxa_phylum
+        description: "Embranchement du taxon."
+
+      - name: higher_taxa_class
+        description: "Classe du taxon."
+
+      - name: higher_taxa_order
+        description: "Ordre du taxon."
+
+      - name: higher_taxa_family
+        description: "Famille du taxon."
