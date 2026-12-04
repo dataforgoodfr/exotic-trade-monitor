@@ -2,10 +2,10 @@
 
 ## Le dépôt
 
-| Dossier | Rôle |
-| --- | --- |
-| `dbt_ETM/` | Les fichiers et configuration dbt |
-| `notebooks/` | Les analyses de données |
+| Dossier      | Rôle                                                                   |
+| ------------ | ---------------------------------------------------------------------- |
+| `dbt_ETM/`   | Les fichiers et configuration dbt                                      |
+| `notebooks/` | Les analyses de données                                                |
 | `ingestion/` | Package Python pour charger les données depuis les différentes sources |
 
 ## Installation
@@ -81,7 +81,11 @@ Et dans chaque dossier :
 
 Pour charger toutes les sources de données en local, exécutez la commande suivante dans votre terminal :
 
+Les paramètres des sources (URLs, tuning) sont centralisés dans `load_source/config.yaml`.
+Les secrets et variables d'extraction (ex : `IUCN_API_TOKEN`) se mettent dans un fichier `.env` à la racine, en copiant `.env.template` — le script IUCN le lit automatiquement
+
 ```bash
+=======
 uv run ingest
 # ou via Makefile :
 make ingest

@@ -24,7 +24,7 @@ import pandas as pd
 import requests
 
 from ingestion import INPUT_SOURCES_DIR
-from ingestion.config import SPECIESPLUS_TOKEN
+from ingestion.config import SETTINGS
 
 logger = logging.getLogger(__name__)
 
@@ -133,7 +133,8 @@ def run() -> None:
     )
 
     # Vérifie si le token existe
-    if not SPECIESPLUS_TOKEN:
+    token = SETTINGS.speciesplus_token
+    if token is None:
         raise ValueError(
             "SPECIESPLUS_TOKEN est manquant : définissez-le dans le fichier .env "
             "ou comme variable d'environnement."
@@ -141,7 +142,7 @@ def run() -> None:
 
     # Token de l'API, stocké dans le fichier .env (non commité)
     headers = {
-        "X-Authentication-Token": SPECIESPLUS_TOKEN,
+        "X-Authentication-Token": token.get_secret_value(),
         "Accept": "application/json",
     }
     params = {"lang": "fr"}
