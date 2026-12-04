@@ -2,10 +2,10 @@ version: 2
 
 sources:
   - name: src_eurostat_mensuel
-    description: "Extraction mensuelle Eurostat produite par uv run ingest eurostat."
+    description: Extraction mensuelle Eurostat produite par uv run ingest eurostat.
     tables:
       - name: eurostat_mensuel_file
-        description: "Fichier mensuel courant, sans les anciennes extractions."
+        description: Fichier mensuel courant, sans les anciennes extractions.
         meta:
           # Lecture en texte pour préserver les zéros initiaux des codes NC8.
-          external_location: "read_csv('input_sources/eurostat/last_version/commerce_eurostat_mensuel.csv', all_varchar=true)"
+          external_location: read_csv('input_sources/eurostat/last_version/commerce_eurostat_mensuel.csv', all_varchar=true)
