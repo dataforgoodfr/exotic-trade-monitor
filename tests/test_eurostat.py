@@ -1,4 +1,4 @@
-"""Garanties de reprise réseau et de préservation du dernier export Eurostat."""
+"""Garanties réseau, unités complémentaires et préservation de l'export Eurostat."""
 
 import tempfile
 import unittest
@@ -112,6 +112,118 @@ class FetchTests(unittest.TestCase):
                 ),
                 2,
             )
+
+
+class SupplementaryUnitTests(unittest.TestCase):
+    # Un changement d'unité et un code sans unité, avec bornes de validité.
+    cn = b"01061100\t01/01/2013\t31/12/2500\tPrimates\n01063980\t01/01/2013\t31/12/2500\tBirds\n"
+    units = b"01061100\tPST\t01/01/2013\t31/12/2014\n01061100\t100_PST\t01/01/2015\t31/12/2500\n"
+
+    def load(self, cn=None, units=None, products=None):
+        with patch.object(
+            eurostat.requests,
+            "get",
+            side_effect=[
+                response(body=self.cn if cn is None else cn),
+                response(body=self.units if units is None else units),
+            ],
+        ) as get:
+            result = eurostat.load_supplementary_units(
+                products or ["01061100", "01063980", "99999999"],
+                ["2012-12", "2013-01", "2014-12", "2015-01", "2026-12"],
+            )
+        self.assertEqual(get.call_count, 2)
+        return result
+
+    def test_validity_dates_units_and_unknown_codes(self):
+        units = self.load()
+        self.assertIsNone(units["01061100", "2012-12"])
+        self.assertEqual(units["01061100", "2013-01"], "p/st")
+        self.assertEqual(units["01061100", "2014-12"], "p/st")
+        self.assertEqual(units["01061100", "2015-01"], "100_PST")
+        self.assertEqual(units["01061100", "2026-12"], "100_PST")
+        self.assertEqual(units["01063980", "2026-12"], "NO_SU")
+        self.assertIsNone(units["99999999", "2026-12"])
+        self.assertTrue(
+            all(value is None for value in self.load(products=["99999999"]).values())
+        )
+        expired = self.load(
+            cn=self.cn.replace(b"31/12/2500\tBirds", b"31/12/2014\tBirds")
+        )
+        self.assertEqual(expired["01063980", "2014-12"], "NO_SU")
+        self.assertIsNone(expired["01063980", "2015-01"])
+
+    def test_parser_keeps_three_measures_and_unit_without_quantity(self):
+        dimensions = {
+            "freq": ["M"],
+            "reporter": ["FR"],
+            "partner": ["WORLD"],
+            "product": ["01061100", "01063980", "99999999"],
+            "flow": ["1"],
+            "indicators": eurostat.INDICATORS,
+            "time": ["2026-12"],
+        }
+        raw = {
+            "version": "2.0",
+            "class": "dataset",
+            "id": list(dimensions),
+            "size": [len(values) for values in dimensions.values()],
+            "dimension": {
+                key: {
+                    "label": key.upper(),
+                    "category": {
+                        "index": {value: i for i, value in enumerate(values)},
+                        "label": {value: value for value in values},
+                    },
+                }
+                for key, values in dimensions.items()
+            },
+            "value": {"0": 0, "1": 1, "2": 2, "3": 20, "4": 3, "6": 30},
+        }
+        frame = eurostat.parse_jsonstat(raw, self.load())
+        self.assertEqual(len(frame), 3)
+        self.assertEqual(
+            frame["unite_complementaire"].iloc[:2].tolist(), ["100_PST", "NO_SU"]
+        )
+        self.assertTrue(pd.isna(frame["unite_complementaire"].iloc[2]))
+        self.assertEqual(frame["valeur_en_euros"].tolist(), [0, 20, 30])
+        self.assertTrue(pd.isna(frame["quantite_complementaire"].iloc[1]))
+        self.assertEqual(
+            frame.columns.tolist(),
+            [
+                "FREQ",
+                "REPORTER",
+                "PARTNER",
+                "PRODUCT",
+                "FLOW",
+                "TIME",
+                "product_query",
+                "flow_query",
+                "unite_complementaire",
+                "pays_dans_ue",
+                *eurostat.MEASURE_COLUMNS,
+                "api_updated",
+            ],
+        )
+
+    def test_invalid_or_conflicting_reference_fails(self):
+        with self.assertRaises(ValueError):
+            self.load(cn=b"<html>Error</html>")
+        with self.assertRaises(ValueError):
+            self.load(units=b"")
+        with self.assertRaisesRegex(ValueError, "incohérents"):
+            self.load(units=self.units + b"01061100\tL\t01/01/2013\t31/12/2014\n")
+
+    def test_reference_error_preserves_previous_export(self):
+        with (
+            patch.object(eurostat.requests, "get", return_value=response(503)),
+            patch.object(eurostat, "fetch_comext_data") as fetch,
+            patch.object(eurostat, "export_atomic") as export,
+            self.assertRaises(requests.HTTPError),
+        ):
+            eurostat.run()
+        fetch.assert_not_called()
+        export.assert_not_called()
 
 
 class ExportTests(unittest.TestCase):

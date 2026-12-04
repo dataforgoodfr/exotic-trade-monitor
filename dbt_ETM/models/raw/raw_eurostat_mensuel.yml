@@ -71,9 +71,12 @@ models:
           Quantité complémentaire, nulle si absente. À interpréter avec unite_complementaire.
       - name: unite_complementaire
         description: >
-          Unité issue du référentiel NC8 vérifié sur 2013–2026 : p/st correspond
-          au nombre d'individus pour les codes concernés. Nulle si aucune unité
-          supplémentaire n'est définie, ou si le produit ou millésime n'a pas été vérifié.
+          Unité issue des référentiels officiels Eurostat CN.txt et CN8-SUPPL_UNIT.txt,
+          selon leurs dates de validité inclusives au premier jour du mois observé.
+          p/st (code officiel PST) correspond au nombre d'individus ; les autres
+          codes d'unité sont conservés tels quels. NO_SU indique un code NC8 valide
+          sans unité supplémentaire ; une valeur nulle indique un code inconnu
+          ou non valide à cette date. Référentiels rechargés à chaque collecte.
       - name: pays_dans_ue
         description: "Appartenance du pays déclarant à l'UE pour le mois considéré, calculée par l'ingestion."
       - name: api_updated
