@@ -1,0 +1,22 @@
+version: 2
+
+models:
+  - name: raw_speciesplus_synonyms
+    description: "Synonymes associés aux concepts taxonomiques Species+."
+    columns:
+      - name: taxon_concept_id
+        description: "Identifiant du concept taxonomique parent."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('raw_speciesplus')
+                field: id
+      - name: id
+        description: "Identifiant du synonyme."
+      - name: full_name
+        description: "Nom scientifique synonymique."
+      - name: author_year
+        description: "Auteur et année du synonyme."
+      - name: rank
+        description: "Rang taxonomique du synonyme."
