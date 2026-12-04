@@ -1,0 +1,56 @@
+version: 2
+
+models:
+  - name: raw_eurostat_irlande_nord_nc8
+    description: >
+      Détail NC8 DS-059351 depuis les archives Eurostat. Filtrage sur les codes NC8
+      configurés, sans reconstruction des codes masqués XX. Ce raw complète le HS6
+      commun ; ne pas additionner ces sources. Unités du fichier conservées.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [reporter_code, partner_code, product_code, flow_code, time_period, trade_type, stat_procedure]
+    columns:
+      - name: reporter_code
+        description: "Code du pays déclarant, sans agrégat."
+        data_tests:
+          - not_null
+      - name: partner_code
+        description: "Code du partenaire, pays ou agrégat géographique."
+        data_tests:
+          - not_null
+      - name: product_code
+        description: "Code NC8 ciblé, huit chiffres ; les suffixes XX ne sont pas assimilés au NC8."
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "~ '^[0-9]{8}$'"
+      - name: flow_code
+        description: "1 = importation, 2 = exportation."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['1', '2']
+      - name: time_period
+        description: "Mois observé au format AAAA-MM."
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "~ '^[0-9]{4}-(0[1-9]|1[0-2])$'"
+      - name: trade_type
+        description: "Type de commerce conservé depuis le fichier officiel."
+      - name: stat_procedure
+        description: "Procédure statistique conservée pour ne pas agréger implicitement."
+      - name: unite_complementaire
+        description: "Unité du fichier officiel ; PST devient p/st, NO_SU signifie sans unité."
+      - name: valeur_en_euros
+        description: "Valeur en euros (VALUE_EUR), sans facteur 1 000."
+      - name: quantite_en_kg
+        description: "Masse nette en kg (QUANTITY_KG), sans conversion."
+      - name: quantite_complementaire
+        description: "Quantité dans unite_complementaire ; nulle pour NO_SU."
+      - name: extracted_at
+        description: "Date et heure de collecte de l’archive."

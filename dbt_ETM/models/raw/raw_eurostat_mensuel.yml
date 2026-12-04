@@ -3,10 +3,14 @@ version: 2
 models:
   - name: raw_eurostat_mensuel
     description: >
-      Commerce mensuel Eurostat par pays déclarant, partenaire, produit NC8 et flux.
+      Commerce mensuel DS-045409 par pays déclarant, partenaire, produit NC8 et flux.
+      Tous les pays déclarants disponibles sont découverts dans les métadonnées API ;
+      les agrégats déclarants UE et zone euro sont exclus.
       Conserve les valeurs nulles éventuelles et les zéros du fichier source.
       Les partenaires incluent des agrégats géographiques : ne pas les additionner
       aux pays individuels sans sélection préalable.
+      Recouvre partiellement DS-059341 : ne pas additionner les deux raw.
+      Unités vérifiées dans https://ec.europa.eu/eurostat/cache/metadata/en/ext_go_detail_sims.htm (§4).
     data_tests:
       - dbt_utils.expression_is_true:
           arguments:
@@ -63,7 +67,7 @@ models:
               arguments:
                 expression: "~ '^[0-9]{4}-(0[1-9]|1[0-2])$'"
       - name: valeur_en_euros
-        description: "Valeur commerciale en euros, nulle si absente. Les zéros sont conservés."
+        description: "Valeur commerciale en euros (VALUE_IN_EUROS), sans facteur 1 000, nulle si absente. Les zéros sont conservés."
       - name: quantite_par_100kg
         description: "Masse nette en centaines de kg (QUANTITY_IN_100KG), sans conversion, nulle si absente."
       - name: quantite_complementaire

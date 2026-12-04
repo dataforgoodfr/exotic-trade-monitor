@@ -13,15 +13,20 @@ import csv
 import json
 import logging
 import os
+import re
 import shutil
+import xml.etree.ElementTree as ET  # nosec B405 - métadonnées Eurostat via HTTPS
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
+from io import BytesIO
 from pathlib import Path
 from random import uniform
-from tempfile import NamedTemporaryFile
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from time import perf_counter, sleep
 
 import pandas as pd
+import py7zr
 import requests
 from pyjstat import pyjstat
 
@@ -48,6 +53,8 @@ def compute_months(start_year: int) -> list[str]:
 
 def pays_dans_ue(reporter: str, period: str) -> bool | None:
     """Retourne True si le pays était membre de l'UE à la période donnée, False sinon."""
+    if reporter not in EU_MEMBERSHIP:
+        return False
     start, end = EU_MEMBERSHIP[reporter]
     first_month = f"{period}-01" if len(period) == 4 else period
     last_month = f"{period}-12" if len(period) == 4 else period
@@ -92,7 +99,6 @@ EU_MEMBERSHIP = {
     "SE": ("1995-01", None),  # Suède
     "GB": ("1973-01", "2020-01"),  # Royaume-Uni
 }
-REPORTERS = list(EU_MEMBERSHIP)
 PRODUCTS = [
     "01061100",  # Primates
     "01061200",  # Cétacés, siréniens et pinnipèdes
@@ -129,12 +135,66 @@ MEASURE_COLUMNS = [
     INDICATOR_COLUMN_NAMES.get(indicator, indicator.lower()) for indicator in INDICATORS
 ]
 
-BASE_URL = "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409"
+API_ROOT = "https://ec.europa.eu/eurostat/api/comext/dissemination"
 OUTPUT_DIR = INPUT_SOURCES_DIR / "eurostat" / "last_version"
 ARCHIVE_DIR = INPUT_SOURCES_DIR / "eurostat" / "archive"
 MAX_ATTEMPTS = 5
 RETRYABLE_STATUSES = {429, 500, 502, 503, 504}
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class Dataset:
+    code: str
+    products: tuple[str, ...]
+    measures: dict[str, str]
+    filename: str
+    supplementary_units: bool = False
+    bulk_directory: str = ""
+    bulk_prefix: str = ""
+
+
+# Unités : ext_go_detail_sims.htm, §4 ; codes CXT_INDICATORS de chaque DSD.
+# Les valeurs détaillées sont en euros, sans facteur 1 000.
+# Les masses restent dans l'unité de l'indicateur, sans conversion implicite.
+CN8 = Dataset(
+    "DS-045409",
+    tuple(PRODUCTS),
+    dict(zip(INDICATORS, MEASURE_COLUMNS, strict=True)),
+    "commerce_eurostat_mensuel.csv",
+    supplementary_units=True,
+)
+HS6 = Dataset(
+    "DS-059341",
+    tuple(dict.fromkeys(product[:6] for product in PRODUCTS)),
+    {"VALUE_EUR": "valeur_en_euros", "QUANTITY_KG": "quantite_en_kg"},
+    "commerce_eurostat_hs6_mensuel.csv",
+)
+# Les API de ces jeux renvoient 404 ; les archives officielles restent publiées.
+BULK_MEASURES = {
+    "VALUE_EUR": "valeur_en_euros",
+    "QUANTITY_KG": "quantite_en_kg",
+    "QUANTITY_SUPPL_UNIT": "quantite_complementaire",
+}
+ENL = Dataset(
+    "DS-059342",
+    tuple(PRODUCTS),
+    BULK_MEASURES,
+    "commerce_eurostat_enlargement_nc8.csv",
+    bulk_directory="ENL_TRADE_SINCE2002",
+    bulk_prefix="full_enl",
+)
+NI = Dataset(
+    "DS-059351",
+    tuple(PRODUCTS),
+    BULK_MEASURES,
+    "commerce_eurostat_irlande_nord_nc8.csv",
+    bulk_directory="XI_TRADE_SINCE_2021",
+    bulk_prefix="full_xi_v2_",
+)
+DATASETS = (CN8, ENL, NI, HS6)
+FILES_URL = "https://ec.europa.eu/eurostat/api/dissemination/files"
+BULK_ROOT = "comext/COMEXT_OTHER_DATA/NON_EU_DATASETS/"
 
 
 def retry_delay(attempt: int, response: requests.Response | None) -> float:
@@ -167,6 +227,7 @@ def fetch_comext_data(
     indicator: str | list[str],
     *,
     metrics: dict[str, int] | None = None,
+    dataset: Dataset = CN8,
 ) -> dict:
     params = {
         "format": "JSON",
@@ -178,53 +239,77 @@ def fetch_comext_data(
         "product": product,  # Même principe pour plusieurs codes NC8
         "indicators": indicator,
     }
+    url = f"{API_ROOT}/statistics/1.0/data/{dataset.code}"
+    with request_get(url, params) as response:
+        data = response.json()
+        if metrics is not None:
+            metrics["response_bytes"] = len(response.content)
+        return data
+
+
+def request_get(url: str, params: dict | None = None) -> requests.Response:
+    """GET avec reprise des erreurs transitoires, données et référentiels inclus.
+
+    L'appelant ferme la réponse réussie avec un bloc with.
+    """
     for attempt in range(1, MAX_ATTEMPTS + 1):
         response = None
         try:
-            response = requests.get(BASE_URL, params=params, timeout=60)
+            response = requests.get(url, params=params, timeout=60)
             response.raise_for_status()
-            data = response.json()
-            if metrics is not None:
-                # Taille du corps décompressé de la réponse réussie.
-                metrics["response_bytes"] = len(response.content)
-            return data
+            return response
         except (
             requests.ConnectionError,
             requests.Timeout,
             requests.exceptions.ChunkedEncodingError,
             requests.HTTPError,
         ) as error:
+            delay = retry_delay(attempt, response)
+            if response is not None:
+                response.close()
             if isinstance(error, requests.HTTPError) and (
                 response is None or response.status_code not in RETRYABLE_STATUSES
             ):
                 raise
             if attempt == MAX_ATTEMPTS:
                 raise
-            delay = retry_delay(attempt, response)
             logger.warning(
-                "Eurostat pays=%s périodes=%s : tentative %s/%s échouée (%s), "
+                "Eurostat url=%s paramètres=%s : tentative %s/%s échouée (%s), "
                 "nouvel essai dans %.1f s",
-                reporter,
-                years,
+                url,
+                params,
                 attempt,
                 MAX_ATTEMPTS,
                 error,
                 delay,
             )
-        finally:
-            if response is not None:
-                response.close()
         sleep(delay)
 
 
-def export_atomic(df: pd.DataFrame) -> Path:
+def available_reporters(dataset: Dataset) -> list[str]:
+    """Découvre les pays/territoires déclarants, sans agrégats UE/zone euro."""
+    url = f"{API_ROOT}/sdmx/2.1/contentconstraint/ESTAT/{dataset.code}"
+    with request_get(url) as response:
+        # Source HTTPS fixe ; ElementTree ne résout pas les entités externes.
+        root = ET.fromstring(response.content)  # nosec B314
+    keys = root.findall(".//{*}KeyValue[@id='reporter']")
+    codes = {value.text for key in keys for value in key.findall("{*}Value")}
+    countries = sorted(
+        code for code in codes if code and len(code) == 2 and code not in {"EU", "EA"}
+    )
+    if not countries:
+        raise ValueError(f"Aucun pays déclarant dans les métadonnées {dataset.code}.")
+    return countries
+
+
+def export_atomic(df: pd.DataFrame, filename: str = CN8.filename) -> Path:
     """Archive par copie puis remplace le CSV sans exposer d'écriture partielle.
 
     Le temporaire reste sur le même système de fichiers que la destination.
     Une erreur d'écriture, d'archivage ou de remplacement préserve l'ancien CSV.
     """
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    output_file = OUTPUT_DIR / "commerce_eurostat_mensuel.csv"
+    output_file = OUTPUT_DIR / filename
     temporary_path = None
     try:
         with NamedTemporaryFile(
@@ -243,7 +328,9 @@ def export_atomic(df: pd.DataFrame) -> Path:
         if output_file.exists():
             ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
             stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-            shutil.copytree(OUTPUT_DIR, ARCHIVE_DIR / f"archive_{stamp}")
+            previous_version = ARCHIVE_DIR / f"archive_{stamp}"
+            previous_version.mkdir()
+            shutil.copy2(output_file, previous_version / filename)
         os.replace(temporary_path, output_file)
     finally:
         if temporary_path is not None:
@@ -262,8 +349,7 @@ def load_supplementary_units(
     references = []
     for path in ["CLASSIFICATIONS/ENGLISH/CN.txt", "RELATIONS/CN8-SUPPL_UNIT.txt"]:
         rows = {}
-        with requests.get(REFERENCE_URL + path, timeout=60) as response:
-            response.raise_for_status()
+        with request_get(REFERENCE_URL + path) as response:
             # Les fichiers officiels sont tabulés, sans en-tête, encodés en Latin-1.
             records = list(
                 csv.reader(
@@ -306,27 +392,34 @@ def load_supplementary_units(
 
 
 def parse_jsonstat(
-    data: dict, supplementary_units: dict[tuple[str, str], str | None]
+    data: dict,
+    supplementary_units: dict[tuple[str, str], str | None],
+    dataset: Dataset = CN8,
 ) -> pd.DataFrame:
     """Retourne une ligne par pays, partenaire, période, produit et flux."""
     # Évite l'erreur pyjstat lorsque la réponse ne contient aucune observation.
     if not data.get("value") or 0 in data.get("size", []):
         return pd.DataFrame()
-    dataset = pyjstat.Dataset.read(json.dumps(data))
-    df = dataset.write("dataframe").dropna(subset=["value"]).copy()  # Garde les zéros
+    json_dataset = pyjstat.Dataset.read(json.dumps(data))
+    df = (
+        json_dataset.write("dataframe").dropna(subset=["value"]).copy()
+    )  # Garde les zéros
     if not df.empty:
         # Codes réels par ligne, même avec plusieurs produits et flux.
-        codes = dataset.write("dataframe", naming="id").loc[df.index].copy()
+        codes = json_dataset.write("dataframe", naming="id").loc[df.index].copy()
         df["product_query"] = codes.loc[df.index, "product"]
         df["flow_query"] = codes.loc[df.index, "flow"]
         # Référentiel produit : l'unité reste connue même si la quantité est absente.
-        df["unite_complementaire"] = pd.array(
-            [
-                supplementary_units.get((product, period))
-                for product, period in zip(codes["product"], codes["time"], strict=True)
-            ],
-            dtype="string",
-        )
+        if dataset.supplementary_units:
+            df["unite_complementaire"] = pd.array(
+                [
+                    supplementary_units.get((product, period))
+                    for product, period in zip(
+                        codes["product"], codes["time"], strict=True
+                    )
+                ],
+                dtype="string",
+            )
         # Appartenance du pays déclarant à la période de chaque observation.
         df["pays_dans_ue"] = pd.array(
             [
@@ -341,14 +434,14 @@ def parse_jsonstat(
         )
         # Le pivot sur les codes évite de confondre des libellés identiques.
         dimensions = [name for name in data["id"] if name != "indicators"]
-        if not codes["indicators"].isin(INDICATORS).all():
+        if not codes["indicators"].isin(dataset.measures).all():
             raise ValueError("Indicateur Eurostat inattendu dans la réponse.")
         # pivot() échoue sur les doublons : aucune somme implicite.
         measures = codes.pivot(index=dimensions, columns="indicators", values="value")
         # Seuls les indicateurs configurés sont exportés, même sans valeur reçue.
-        measures = measures.reindex(columns=INDICATORS)
-        measures.columns = MEASURE_COLUMNS
-        # Masse conservée dans l'unité API : centaines de kg.
+        measures = measures.reindex(columns=list(dataset.measures))
+        measures.columns = list(dataset.measures.values())
+        # Masse conservée dans l'unité API propre au jeu.
         labels = df.drop(columns=["INDICATORS", "value"])
         labels.index = pd.MultiIndex.from_frame(codes[dimensions])
         labels = labels.loc[~labels.index.duplicated()]
@@ -361,11 +454,91 @@ def parse_jsonstat(
 # ---------------------------------------------------------
 # PROGRAMME PRINCIPAL
 # ---------------------------------------------------------
-def run() -> None:
+def read_bulk_nc8(content: bytes, dataset: Dataset) -> pd.DataFrame:
+    """Ne conserve que les vrais codes NC8 ciblés, jamais les codes HS6 suffixés XX."""
+    with TemporaryDirectory() as directory:
+        with py7zr.SevenZipFile(BytesIO(content)) as archive:
+            names = archive.getnames()
+            if len(names) != 1 or Path(names[0]).name != names[0]:
+                raise ValueError(
+                    "Archive Eurostat inattendue : un seul fichier est attendu."
+                )
+            archive.extractall(path=directory)
+        chunks = []
+        for chunk in pd.read_csv(
+            Path(directory) / names[0], dtype=str, chunksize=100_000
+        ):
+            chunk = chunk.loc[
+                chunk["PRODUCT_NC"].isin(dataset.products) & chunk["FLOW"].isin(FLOWS)
+            ].copy()
+            chunks.append(chunk)
+    df = pd.concat(chunks, ignore_index=True)
+    columns = {
+        "REPORTER": "reporter_code",
+        "PARTNER": "partner_code",
+        "PRODUCT_NC": "product_code",
+        "FLOW": "flow_code",
+        "PERIOD": "time_period",
+        "TRADE_TYPE": "trade_type",
+        "STAT_PROCEDURE": "stat_procedure",
+        "SUPPL_UNIT": "unite_complementaire",
+        **dataset.measures,
+    }
+    df = df[list(columns)].rename(columns=columns)
+    df["time_period"] = df["time_period"].str[:4] + "-" + df["time_period"].str[4:]
+    df["unite_complementaire"] = df["unite_complementaire"].replace("PST", "p/st")
+    for column in dataset.measures.values():
+        df[column] = pd.to_numeric(df[column], errors="raise")
+    # NO_SU : aucun comptage d'individus, même si le fichier contient un zéro.
+    df.loc[df["unite_complementaire"].eq("NO_SU"), "quantite_complementaire"] = pd.NA
+    return df.dropna(subset=list(dataset.measures.values()), how="all")
+
+
+def run_bulk_dataset(dataset: Dataset) -> None:
+    directory = BULK_ROOT + dataset.bulk_directory
+    with request_get(FILES_URL, {"dir": directory}) as response:
+        months = sorted(
+            set(
+                re.findall(
+                    re.escape(dataset.bulk_prefix) + r"(\d{6})\.7z", response.text
+                )
+            )
+        )
+    periods = {period.replace("-", "") for period in TIME}
+    months = [month for month in months if month in periods]
+    if not months:
+        raise RuntimeError(f"Aucune archive mensuelle disponible pour {dataset.code}.")
+    frames = []
+    extracted_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    for month in months:
+        filename = f"{directory}/{dataset.bulk_prefix}{month}.7z"
+        with request_get(FILES_URL, {"file": filename}) as response:
+            df = read_bulk_nc8(response.content, dataset)
+        print(f"{dataset.code} {month} : {len(df)} lignes NC8", flush=True)
+        frames.append(df)
+    final = pd.concat(frames, ignore_index=True)
+    if final.empty:
+        raise RuntimeError(f"Aucune donnée NC8 récupérée pour {dataset.code}.")
+    final["extracted_at"] = extracted_at
+    export_atomic(final, dataset.filename)
+    print(f"{dataset.code} : {len(final)} lignes exportées dans {dataset.filename}")
+
+
+def run_dataset(dataset: Dataset) -> None:
+    if dataset.bulk_directory:
+        run_bulk_dataset(dataset)
+        return
     run_started_at = perf_counter()  # Durée totale, archivage et export inclus
     # Utilisé pour ajouter la date d'extraction dans le jeu de données
     extracted_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    supplementary_units = load_supplementary_units(PRODUCTS, TIME)
+    reporters = available_reporters(dataset)
+    products = list(dataset.products)
+    indicators = list(dataset.measures)
+    measure_columns = list(dataset.measures.values())
+    supplementary_units = (
+        load_supplementary_units(products, TIME) if dataset.supplementary_units else {}
+    )
+    print(f"Jeu {dataset.code} : {len(reporters)} déclarants : {', '.join(reporters)}")
 
     # Un lot par pays/année ; produits et flux restent regroupés.
     periods_by_year: dict[str, list[str]] = {}
@@ -376,25 +549,32 @@ def run() -> None:
     batch_count = 0
     empty_batches = 0
     response_bytes = 0
-    for reporter in REPORTERS:
+    for reporter in reporters:
         for year, periods in periods_by_year.items():
             print(
-                f"Récupération : pays={reporter}, année={year}, périodes={len(periods)}..."
+                f"Récupération {dataset.code} : pays={reporter}, année={year}, périodes={len(periods)}..."
             )
             started_at = perf_counter()  # Durée du lot : requête et conversion
             metrics: dict[str, int] = {}
             # Toute erreur interrompt la collecte avant l'archivage et l'export.
             raw = fetch_comext_data(
-                PRODUCTS, FLOWS, periods, reporter, FREQ, INDICATORS, metrics=metrics
+                products,
+                FLOWS,
+                periods,
+                reporter,
+                FREQ,
+                indicators,
+                metrics=metrics,
+                dataset=dataset,
             )
-            df = parse_jsonstat(raw, supplementary_units)
+            df = parse_jsonstat(raw, supplementary_units, dataset)
             batch_count += 1
             response_bytes += metrics["response_bytes"]
             print(
                 f"Lot {reporter}/{year} : {perf_counter() - started_at:.2f} s | "
                 f"JSON décompressé={metrics['response_bytes'] / 1024:.1f} Kio | "
                 f"{len(df)} lignes après pivot | "
-                f"{int(df[MEASURE_COLUMNS].count().sum()) if not df.empty else 0} mesures renseignées"
+                f"{int(df[measure_columns].count().sum()) if not df.empty else 0} mesures renseignées"
             )
             if df.empty:
                 empty_batches += 1
@@ -412,7 +592,7 @@ def run() -> None:
         # Ajouter une colonne avec la date d'extraction dans le jeu de données (heure locale pas de l'API)
         final_df["extracted_at"] = extracted_at
 
-        output_file = export_atomic(final_df)
+        output_file = export_atomic(final_df, dataset.filename)
         print(f"✅ Export terminé : {output_file.name}")
         # Résumé affiché uniquement après une écriture réussie.
         print(f"  Fichier : {output_file}")
@@ -422,11 +602,22 @@ def run() -> None:
         print(f"  Lots traités : {batch_count}, dont {empty_batches} vides")
         print(f"  JSON décompressé reçu au total : {response_bytes / 1024:.1f} Kio")
         print(
-            f"  Périmètre demandé : {len(REPORTERS)} pays, {len(PRODUCTS)} produits, "
+            f"  Périmètre demandé : {len(reporters)} pays, {len(products)} produits, "
             f"{len(FLOWS)} flux ; périodes {min(TIME)} à {max(TIME)}"
         )
     else:
-        raise RuntimeError("Aucune donnée récupérée.")
+        raise RuntimeError(f"Aucune donnée récupérée pour {dataset.code}.")
+
+
+def run() -> None:
+    """Extrait tous les pays de chaque jeu dans son CSV, atomique par fichier.
+
+    Le HS6 commun permet les comparaisons ; le NC8 disponible apporte le détail.
+    Les jeux se recouvrent et ne sont pas additionnables.
+    Une erreur interrompt le programme et empêche la publication Cellar.
+    """
+    for dataset in DATASETS:
+        run_dataset(dataset)
 
 
 if __name__ == "__main__":
