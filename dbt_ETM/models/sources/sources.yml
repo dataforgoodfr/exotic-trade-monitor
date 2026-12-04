@@ -8,13 +8,3 @@ sources:
         description: "Ensemble des fichiers CSV CITES."
         meta:
           external_location: "input_sources/CITES/last_version/*.csv"
-
-  - name: src_eurostat
-    description: >
-      Exports des fichiers déposés dans dbt_ETM/input_sources/eurostat/last_version
-      via le package ingestion (`uv run ingest eurostat`)
-    tables:
-      - name: eurostat_files
-        description: "Fichier Eurostat."
-        meta:
-          external_location: "input_sources/eurostat/last_version/*.csv"

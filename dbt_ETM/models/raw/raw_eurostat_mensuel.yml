@@ -1,0 +1,89 @@
+version: 2
+
+models:
+  - name: raw_eurostat_mensuel
+    description: >
+      Commerce mensuel DS-045409 par pays déclarant, partenaire, produit NC8 et flux.
+      Tous les pays déclarants disponibles sont découverts dans les métadonnées API ;
+      les agrégats déclarants UE et zone euro sont exclus.
+      Conserve les valeurs nulles éventuelles et les zéros du fichier source.
+      Les partenaires incluent des agrégats géographiques : ne pas les additionner
+      aux pays individuels sans sélection préalable.
+      Recouvre partiellement DS-059341 : ne pas additionner les deux raw.
+      Unités vérifiées dans https://ec.europa.eu/eurostat/cache/metadata/en/ext_go_detail_sims.htm (§4).
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "valeur_en_euros IS NOT NULL OR quantite_par_100kg IS NOT NULL OR quantite_complementaire IS NOT NULL"
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - reporter_code
+              - partner
+              - product_code
+              - flow_code
+              - time_period
+    columns:
+      - name: frequence
+        description: "Fréquence mensuelle de l'extraction."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Monthly']
+      - name: reporter_code
+        description: "Code Eurostat du pays déclarant."
+        data_tests:
+          - not_null
+      - name: reporter
+        description: "Libellé du pays déclarant fourni par Eurostat."
+      - name: partner
+        description: "Libellé du partenaire, pays ou agrégat géographique."
+        data_tests:
+          - not_null
+      - name: product_code
+        description: "Code produit NC8 conservé en texte, avec ses zéros initiaux."
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "~ '^[0-9]{8}$'"
+      - name: product
+        description: "Libellé du produit fourni par Eurostat."
+      - name: flow_code
+        description: "Code du flux : 1 pour les importations, 2 pour les exportations."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['1', '2']
+      - name: flow
+        description: "Libellé du flux fourni par Eurostat."
+      - name: time_period
+        description: "Mois de référence au format AAAA-MM."
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "~ '^[0-9]{4}-(0[1-9]|1[0-2])$'"
+      - name: valeur_en_euros
+        description: "Valeur commerciale en euros (VALUE_IN_EUROS), sans facteur 1 000, nulle si absente. Les zéros sont conservés."
+      - name: quantite_par_100kg
+        description: "Masse nette en centaines de kg (QUANTITY_IN_100KG), sans conversion, nulle si absente."
+      - name: quantite_complementaire
+        description: >
+          Quantité complémentaire, nulle si absente. À interpréter avec unite_complementaire.
+      - name: unite_complementaire
+        description: >
+          Unité issue des référentiels officiels Eurostat CN.txt et CN8-SUPPL_UNIT.txt,
+          selon leurs dates de validité inclusives au premier jour du mois observé.
+          p/st (code officiel PST) correspond au nombre d'individus ; les autres
+          codes d'unité sont conservés tels quels. NO_SU indique un code NC8 valide
+          sans unité supplémentaire ; une valeur nulle indique un code inconnu
+          ou non valide à cette date. Référentiels rechargés à chaque collecte.
+      - name: pays_dans_ue
+        description: "Appartenance du pays déclarant à l'UE pour le mois considéré, calculée par l'ingestion."
+      - name: api_updated
+        description: "Date de mise à jour annoncée par Eurostat, avec fuseau horaire."
+      - name: extracted_at
+        description: "Date et heure d'extraction enregistrées par l'ingestion."
