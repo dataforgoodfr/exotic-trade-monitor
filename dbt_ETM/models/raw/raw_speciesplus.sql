@@ -15,7 +15,4 @@ SELECT
     higher_taxa_class,
     higher_taxa_order,
     higher_taxa_family
-FROM read_csv_auto(
-    'input_sources/speciesplus/last_version/tb_taxon_concepts.csv',
-    header = true
-)
+FROM {{ source('src_speciesplus_taxon_concepts', 'taxon_concepts') }}

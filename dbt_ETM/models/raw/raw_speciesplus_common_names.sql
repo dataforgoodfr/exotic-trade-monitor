@@ -1,7 +1,7 @@
 -- raw_speciesplus_common_names
 
-SELECT *
-FROM read_csv_auto(
-    'input_sources/speciesplus/last_version/tb_common_names.csv',
-    header = true
-)
+SELECT
+    taxon_concept_id,
+    name,
+    language
+FROM {{ source('src_speciesplus_common_names', 'common_names') }}

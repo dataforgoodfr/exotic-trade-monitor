@@ -1,7 +1,9 @@
 -- raw_speciesplus_synonyms
 
-SELECT *
-FROM read_csv_auto(
-    'input_sources/speciesplus/last_version/tb_synonyms.csv',
-    header = true
-)
+SELECT
+    taxon_concept_id,
+    id,
+    full_name,
+    author_year,
+    rank
+FROM {{ source('src_speciesplus_synonyms', 'synonyms') }}

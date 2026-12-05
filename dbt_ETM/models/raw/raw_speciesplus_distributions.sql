@@ -1,7 +1,9 @@
 -- raw_speciesplus_distributions
 
-SELECT *
-FROM read_csv_auto(
-    'input_sources/speciesplus/last_version/tb_distributions.csv',
-    header = true
-)
+SELECT
+    taxon_concept_id,
+    id,
+    "iso_code2",
+    name,
+    type
+FROM {{ source('src_speciesplus_distributions', 'distributions') }}

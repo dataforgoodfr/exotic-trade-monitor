@@ -1,7 +1,7 @@
 -- raw_speciesplus_distribution_references
 
-SELECT *
-FROM read_csv_auto(
-    'input_sources/speciesplus/last_version/tb_distribution_references.csv',
-    header = true
-)
+SELECT
+    taxon_concept_id,
+    distribution_id,
+    reference
+FROM {{ source('src_speciesplus_distribution_references', 'distribution_references') }}
