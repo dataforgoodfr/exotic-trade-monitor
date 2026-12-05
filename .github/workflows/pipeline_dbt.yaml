@@ -43,8 +43,13 @@ jobs:
       # Pour ne pas lancer tous les appels API et téléchargement à chaque PR/push
       # Les données sont chargées et stockées dans clever cloud
       - name: Download inputs
+        env:
+          SPECIESPLUS_TOKEN: ${{ secrets.SPECIESPLUS_TOKEN }}
         run: |
-          uv run ingest
+          uv run ingest eurostat
+          uv run ingest species_plus
+#          uv run ingest iucn ## Too long to version with storage
+
 
       # TO DO : on charge les données pour pouvoir les ingérer
       # Voir si on peut pas lire directement les dossiers sur clever cloud avec dbt dans la configuration des sources
