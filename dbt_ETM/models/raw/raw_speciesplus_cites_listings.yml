@@ -22,3 +22,15 @@ models:
         description: "Type de modification du classement."
       - name: effective_at
         description: "Date d'entrée en vigueur."
+      - name: annotation
+        description: "Annotation associée au classement CITES."
+      - name: party_iso_code2
+        description: "Code ISO à deux lettres de la partie concernée."
+      - name: party_name
+        description: "Nom de la partie concernée."
+      - name: party_type
+        description: "Type de partie concernée."
+      - name: hash_annotation_symbol
+        description: "Symbole utilisé pour l'annotation en gras."
+      - name: hash_annotation_note
+        description: "Note associée au symbole d'annotation."

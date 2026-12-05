@@ -1,0 +1,9 @@
+version: 2
+
+sources:
+  - name: src_speciesplus_cites_listings
+    description: Classements CITES associés aux concepts taxonomiques Species+.
+    tables:
+      - name: cites_listings
+        meta:
+          external_location: read_csv('input_sources/speciesplus/last_version/tb_cites_listings.csv', all_varchar=true)
