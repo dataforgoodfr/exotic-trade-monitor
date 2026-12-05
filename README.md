@@ -174,20 +174,22 @@ Pour executer un model dbt précis:
 uv run dbt run -s mon_model
 ```
 
-**Pour tester le run et les checks dbt de CI en local avant de pusher:**
+### Tests dbt et CI local
+
+Avant de pousser vos modifications, vous pouvez simuler les étapes de la CI en local.
+
+En pré requis:
+
+1. Avoir commité les modifiations sur git (pas forcement push)
+2. Etre dans le dossier dbt_ETM
+3. Avoir fait la commande `uv run dbt build` en local (ou `make dbt-build`)
+4. Avoir fait la commande `uv run dbt docs generate` en local (ou `make dbt-docs`)
 
 ```bash
 uv run pre-commit run --hook-stage manual  --all-files
 # ou via Makefile :
 make dbt-check
 ```
-
-**Attention, en pré requis** :
-
-1. Avoir commité les modifiations sur git (pas forcement push)
-2. Etre dans le dossier dbt_ETM
-3. Avoir fait la commande `uv run dbt build` en local (ou `make dbt-build`)
-4. Avoir fait la commande `uv run dbt docs generate` en local (ou `make dbt-docs`)
 
 ## Analyse de données
 
