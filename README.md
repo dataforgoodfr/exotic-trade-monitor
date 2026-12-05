@@ -147,6 +147,17 @@ Pour ajouter une nouvelle source de données (aucune modification des workflows 
 
 ## Transformation des données
 
+### Configuration S3 Cellar
+
+Pour accéder au stockage Cellar (via download_inputs.py ou via dbt dans profiles.yml) :
+
+1. Créez un fichier `.env` à la racine du projet.
+2. Ajoutez-y vos clés d'accès (disponibles sur le **VaultWarden** du projet via l'[Atoll D4G](https://home.dataforgood.fr/)).
+
+⚠️ **Sécurité :** Ne jamais ajouter le fichier `.env` au suivi Git.
+
+### Utilisation de dbt
+
 Il faut toujours être dans le dossier `dbt_ETM` pour lancer les commandes `dbt` directement (ou utiliser `make dbt-*` depuis la racine).
 
 Pour executer tous les modèles dbt:
