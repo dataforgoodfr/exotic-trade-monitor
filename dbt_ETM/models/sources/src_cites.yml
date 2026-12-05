@@ -1,0 +1,10 @@
+version: 2
+
+sources:
+  - name: src_cites
+    description: "Exports CSV bruts déposés dans dbt_ETM/input_sources/cites/last_version via le package ingestion (`uv run ingest cites`)"
+    tables:
+      - name: trade_files
+        description: "Ensemble des fichiers CSV CITES."
+        meta:
+          external_location: read_csv("s3://extract/cites/last_version/*.csv", all_varchar=true)

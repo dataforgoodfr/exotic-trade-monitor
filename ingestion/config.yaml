@@ -17,7 +17,7 @@ iucn:
 
 cites: # load_source/cites.py
   url_archive: https://trade.cites.org/fr/cites_trade/download_db
-  output_dir: CITES/last_version
+  output_dir: cites/last_version
 
 eurostat: # load_source/eurostat.py
   base_url: https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409

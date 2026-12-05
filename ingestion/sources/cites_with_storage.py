@@ -68,8 +68,8 @@ def run() -> None:
     # {previous_load_date} : date de son téléchargement ou à la date actuelle si l'ancienne date a été perdue/corrompue
 
     # Publie la nouvelle version sur Cellar et met à jour la data dans metadata.json
-    upload_folder(OUTPUT_DIR, "CITES/last_version")
-    upload_json({"load_date": LOAD_DATE}, "CITES/metadata.json")
+    upload_folder(OUTPUT_DIR, "cites/last_version")
+    upload_json({"load_date": LOAD_DATE}, "cites/metadata.json")
 
     # Supprime le téléchargement précédemment mis dans le dossier temporaire
     if OUTPUT_DIR_TEMP.exists():
