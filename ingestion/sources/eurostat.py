@@ -159,7 +159,13 @@ CN8 = Dataset(
     "commerce_eurostat_mensuel.csv",
     supplementary_units=True,
 )
-DATASETS = (CN8,)
+HS6 = Dataset(
+    "DS-059341",
+    tuple(dict.fromkeys(product[:6] for product in PRODUCTS)),
+    {"VALUE_EUR": "valeur_en_euros", "QUANTITY_KG": "quantite_en_kg"},
+    "commerce_eurostat_hs6_mensuel.csv",
+)
+DATASETS = (CN8, HS6)
 
 
 def retry_delay(attempt: int, response: requests.Response | None) -> float:
