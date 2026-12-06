@@ -14,8 +14,8 @@ SELECT
     source_name,
     term_code,
     term_name,
-    CAST(taxon_concept_id AS BIGINT) AS taxon_concept_id,
-    CAST(id AS BIGINT) AS id,
+    taxon_concept_id,
+    id,
     CAST(start_date AS TIMESTAMP) AS start_date,
     CAST(is_current AS BOOLEAN) AS is_current,
     CAST(start_event_date AS TIMESTAMP) AS start_event_date
