@@ -1,6 +1,7 @@
 import json
 import shutil
 from datetime import datetime
+from time import perf_counter
 
 import pandas as pd
 import requests
@@ -11,20 +12,90 @@ from ingestion import INPUT_SOURCES_DIR
 
 # N dernières années + année en cours
 def compute_years(nb_years: int) -> list[str]:
+    """Retourne la liste des années de l'année en cours à l'année en cours - nb_years + 1."""
     current = datetime.now().year
     return [str(y) for y in range(current - nb_years + 1, current + 1)]
+
+
+def compute_months(start_year: int) -> list[str]:
+    """Retourne la liste des mois de l'année de départ jusqu'à l'année en cours."""
+    current = datetime.now()
+    return [
+        f"{year}-{month:02d}"
+        for year in range(start_year, current.year + 1)  # Année de départ incluse
+        # Années passées complètes ; année actuelle limitée au mois en cours.
+        for month in range(1, (current.month if year == current.year else 12) + 1)
+    ]
+
+
+def pays_in_ue(reporter: str, period: str) -> bool | None:
+    """Retourne True si le pays était membre de l'UE à la période donnée, False sinon."""
+    start, end = EU_MEMBERSHIP[reporter]
+    first_month = f"{period}-01" if len(period) == 4 else period
+    last_month = f"{period}-12" if len(period) == 4 else period
+    member_at_start = start <= first_month and (end is None or first_month <= end)
+    member_at_end = start <= last_month and (end is None or last_month <= end)
+    # Une année d'adhésion/sortie partielle n'a pas de booléen unique.
+    return member_at_start if member_at_start == member_at_end else None
 
 
 # ---------------------------------------------------------
 # PARAMÈTRES
 # ---------------------------------------------------------
-REPORTER = "FR"  # France
-PRODUCTS = ["01", "0301"]  # Chapitre 01 + position 0301
+# Bornes mensuelles inclusives ; None = aucune sortie enregistrée.
+# Source : https://www.consilium.europa.eu/en/policies/how-enlargement-works/timeline-accession-eu-member-states/
+EU_MEMBERSHIP = {
+    "AT": ("1995-01", None),  # Autriche
+    "BE": ("1958-01", None),  # Belgique
+    "BG": ("2007-01", None),  # Bulgarie
+    "HR": ("2013-07", None),  # Croatie
+    "CY": ("2004-05", None),  # Chypre
+    "CZ": ("2004-05", None),  # Tchéquie
+    "DK": ("1973-01", None),  # Danemark
+    "EE": ("2004-05", None),  # Estonie
+    "FI": ("1995-01", None),  # Finlande
+    "FR": ("1958-01", None),  # France
+    "DE": ("1958-01", None),  # Allemagne
+    "GR": ("1981-01", None),  # Grèce
+    "HU": ("2004-05", None),  # Hongrie
+    "IE": ("1973-01", None),  # Irlande
+    "IT": ("1958-01", None),  # Italie
+    "LV": ("2004-05", None),  # Lettonie
+    "LT": ("2004-05", None),  # Lituanie
+    "LU": ("1958-01", None),  # Luxembourg
+    "MT": ("2004-05", None),  # Malte
+    "NL": ("1958-01", None),  # Pays-Bas
+    "PL": ("2004-05", None),  # Pologne
+    "PT": ("1986-01", None),  # Portugal
+    "RO": ("2007-01", None),  # Roumanie
+    "SK": ("2004-05", None),  # Slovaquie
+    "SI": ("2004-05", None),  # Slovénie
+    "ES": ("1986-01", None),  # Espagne
+    "SE": ("1995-01", None),  # Suède
+    "GB": ("1973-01", "2020-01"),  # Royaume-Uni
+}
+REPORTERS = list(EU_MEMBERSHIP)
+PRODUCTS = [
+    "01061100",  # Primates
+    "01061200",  # Cétacés, siréniens et pinnipèdes
+    "01062000",  # Reptiles
+    "01063100",  # Oiseaux de proie
+    "01063200",  # Psittaciformes : perroquets, perruches…
+    "01063980",  # Autres oiseaux
+    "01064900",  # Insectes hors abeilles
+    "03011100",  # Poissons d’ornement d’eau douce
+    "03011900",  # Autres poissons d’ornement
+]
 FLOWS = ["1", "2"]  # 1 = Import, 2 = Export
-FREQ = "A"  # "A" = annuel, "M" = mensuel
+FREQ = "M"  # "A" = annuel, "M" = mensuel
 # De START_YEAR jusqu'à l'année en cours (décision PO : analyse des données depuis 2013)
-START_YEAR = 2013
-TIME = compute_years(datetime.now().year - START_YEAR + 1)
+START_YEAR = 2023
+
+if FREQ == "A":
+    TIME = compute_years(datetime.now().year - START_YEAR + 1)
+elif FREQ == "M":
+    TIME = compute_months(START_YEAR)  # De janvier START_YEAR au mois en cours
+
 INDICATOR = "VALUE_IN_EUROS"  # ou "QUANTITY_IN_KG"
 
 BASE_URL = "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409"
@@ -36,7 +107,14 @@ ARCHIVE_DIR = INPUT_SOURCES_DIR / "eurostat" / "archive"
 # RÉCUPÉRATION DES DONNÉES
 # ---------------------------------------------------------
 def fetch_comext_data(
-    product: str, flow: str, years: list[str], reporter: str, freq: str, indicator: str
+    product: str | list[str],
+    flow: str | list[str],
+    years: list[str],
+    reporter: str,
+    freq: str,
+    indicator: str,
+    *,
+    metrics: dict[str, int] | None = None,
 ) -> dict:
     params = {
         "format": "JSON",
@@ -44,22 +122,42 @@ def fetch_comext_data(
         "freq": freq,
         "reporter": reporter,
         "time": years,
-        "flow": flow,
-        "product": product,
+        "flow": flow,  # Une liste devient flow=1&flow=2 dans l'URL
+        "product": product,  # Même principe pour plusieurs codes NC8
         "indicators": indicator,
     }
     response = requests.get(BASE_URL, params=params, timeout=60)
     response.raise_for_status()
+    if metrics is not None:
+        # Taille du corps décompressé, et non du transfert réseau compressé.
+        metrics["response_bytes"] = len(response.content)
     return response.json()
 
 
-def parse_jsonstat(data: dict, product: str, flow: str) -> pd.DataFrame:
+def parse_jsonstat(data: dict) -> pd.DataFrame:
     """Parse une réponse JSON-stat en DataFrame tidy."""
+    # Évite l'erreur pyjstat lorsque la réponse ne contient aucune observation.
+    if not data.get("value") or 0 in data.get("size", []):
+        return pd.DataFrame()
     dataset = pyjstat.Dataset.read(json.dumps(data))
-    df = dataset.write("dataframe")
+    df = dataset.write("dataframe").dropna(subset=["value"]).copy()  # Garde les zéros
     if not df.empty:
-        df["product_query"] = product
-        df["flow_query"] = flow
+        # Codes réels par ligne, même avec plusieurs produits et flux.
+        codes = dataset.write("dataframe", naming="id")
+        df["product_query"] = codes.loc[df.index, "product"]
+        df["flow_query"] = codes.loc[df.index, "flow"]
+        # Appartenance du pays déclarant à la période de chaque observation.
+        df["pays_in_UE"] = pd.array(
+            [
+                pays_in_ue(reporter, period)
+                for reporter, period in zip(
+                    codes.loc[df.index, "reporter"],
+                    codes.loc[df.index, "time"],
+                    strict=True,
+                )
+            ],
+            dtype="boolean",  # Années partielles conservées comme valeurs manquantes
+        )
         # ajouter la date de derniere MAJ retournée par l'api
         df["api_updated"] = data.get("updated")
     return df
@@ -72,28 +170,40 @@ def run() -> None:
     # Utilisé pour ajouter la date d'extraction dans le jeu de données
     extracted_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-    all_data = []
-    failures = []
+    # Un lot par pays/année ; produits et flux restent regroupés.
+    periods_by_year: dict[str, list[str]] = {}
+    for period in TIME:
+        periods_by_year.setdefault(period[:4], []).append(period)
 
-    # Boucle sur les codes produits et les flux
-    for product in PRODUCTS:
-        for flow in FLOWS:
-            print(f"Récupération : produit={product}, flow={flow}...")
-            try:
-                raw = fetch_comext_data(product, flow, TIME, REPORTER, FREQ, INDICATOR)
-                df = parse_jsonstat(raw, product, flow)
-                if not df.empty:
-                    all_data.append(df)
-            except requests.exceptions.HTTPError as e:
-                print(f"Erreur pour produit={product}, flow={flow} : {e}")
-                failures.append((product, flow))
+    all_data = []
+    for reporter in REPORTERS:
+        for year, periods in periods_by_year.items():
+            print(
+                f"Récupération : pays={reporter}, année={year}, périodes={len(periods)}..."
+            )
+            started_at = perf_counter()  # Durée du lot : requête et conversion
+            metrics: dict[str, int] = {}
+            # Toute erreur interrompt la collecte avant l'archivage et l'export.
+            raw = fetch_comext_data(
+                PRODUCTS, FLOWS, periods, reporter, FREQ, INDICATOR, metrics=metrics
+            )
+            df = parse_jsonstat(raw)
+            print(
+                f"Lot {reporter}/{year} : {perf_counter() - started_at:.2f} s | "
+                f"JSON décompressé={metrics['response_bytes'] / 1024:.1f} Kio | "
+                f"{len(df)} valeurs renseignées"
+            )
+            if df.empty:
+                print(f"Aucune valeur renseignée : pays={reporter}, année={year}.")
+                continue
+            df["reporter_query"] = reporter  # Code pays conservé avec le libellé
+            all_data.append(df)
 
     # ---------------------------------------------------------
     # CONSOLIDATION ET EXPORT
     # ---------------------------------------------------------
 
-    # Ne pas enregistrer CSV si erreur dans la réponse API
-    if all_data and not failures:
+    if all_data:
         final_df = pd.concat(all_data, ignore_index=True)
         # Ajouter une colonne avec la date d'extraction dans le jeu de données (heure locale pas de l'API)
         final_df["extracted_at"] = extracted_at
@@ -106,7 +216,10 @@ def run() -> None:
 
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-        output_file = OUTPUT_DIR / "commerce_france_NC01_0301.csv"
+        output_file = (
+            OUTPUT_DIR
+            / f"commerce_eurostat_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+        )
 
         final_df.to_csv(
             output_file,
@@ -114,13 +227,9 @@ def run() -> None:
             sep=",",
             encoding="utf-8-sig",  # utf-8-sig évite les soucis d'accents dans Excel/SQL
         )
-        print("✅ Export terminé : commerce_france_NC01_0301.csv")
+        print(f"✅ Export terminé : {output_file.name}")
     else:
-        raise RuntimeError(
-            f"Export annulé. Échecs : {failures}"
-            if failures
-            else "Aucune donnée récupérée."
-        )
+        raise RuntimeError("Aucune donnée récupérée.")
 
 
 if __name__ == "__main__":
