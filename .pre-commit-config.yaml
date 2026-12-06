@@ -1,7 +1,7 @@
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     # Ruff version.
-    rev: "v0.17.6"
+    rev: v0.17.6
     hooks:
       - id: ruff-check
         args: [--fix]
@@ -49,17 +49,17 @@ repos:
       - id: check-model-has-properties-file
         stages: [manual]
         files: ^dbt_ETM/models/
-        args: ["--manifest", "dbt_ETM/target/manifest.json"]
+        args: [--manifest, dbt_ETM/target/manifest.json]
       # Ensures that the model has a description in the properties file
       - id: check-model-has-description
         stages: [manual]
         files: ^dbt_ETM/models/
-        args: ["--manifest", "dbt_ETM/target/manifest.json"]
+        args: [--manifest, dbt_ETM/target/manifest.json]
       # Ensures that the model has columns with descriptions in the properties file
       - id: check-model-columns-have-desc
         stages: [manual]
         files: ^dbt_ETM/models/
-        args: ["--manifest", "dbt_ETM/target/manifest.json"]
+        args: [--manifest, dbt_ETM/target/manifest.json]
 
       # Ensures that all columns in the database are also specified in the properties file.
       - id: check-model-has-all-columns
@@ -67,11 +67,38 @@ repos:
         files: ^dbt_ETM/models
         args:
           [
-            "--manifest",
-            "dbt_ETM/target/manifest.json",
-            "--catalog",
-            "dbt_ETM/target/catalog.json",
+            --manifest,
+            dbt_ETM/target/manifest.json,
+            --catalog,
+            dbt_ETM/target/catalog.json,
           ]
+
+      # Report missing key tests. CI keeps these checks advisory for now.
+      - id: check-model-has-tests-by-group
+        stages: [manual]
+        # SQL and YAML files for a model must be checked in the same batch.
+        require_serial: true
+        files: ^dbt_ETM/models/
+        args:
+          - --manifest
+          - dbt_ETM/target/manifest.json
+          - --tests
+          - unique
+          - unique_combination_of_columns
+          - dbt_utils.unique_combination_of_columns
+          - --test-cnt
+          - "1"
+          - --
+      - id: check-model-has-tests-by-name
+        stages: [manual]
+        require_serial: true
+        files: ^dbt_ETM/models/
+        args:
+          - --manifest
+          - dbt_ETM/target/manifest.json
+          - --tests
+          - not_null=1
+          - --
 
   # Markdown linting
   - repo: https://github.com/DavidAnson/markdownlint-cli2
@@ -91,4 +118,4 @@ repos:
     rev: 1.9.2
     hooks:
       - id: bandit
-        args: ["-c", "pyproject.toml"]
+        args: [-c, pyproject.toml]
