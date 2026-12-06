@@ -4,12 +4,15 @@ models:
   - name: raw_iucn
     description: "Table brute des dernières évaluations de conservation IUCN Red List (règne Animalia)."
     columns:
+      - name: assessment_id
+        description: "Identifiant unique de l'évaluation Red List. Clé primaire de la table."
+        data_tests:
+          - unique
+          - not_null
       - name: taxon_sis_id
         description: "Identifiant unique du taxon dans le système SIS de l'IUCN."
       - name: iucn_scientific_name
         description: "Nom scientifique du taxon tel que référencé par l'IUCN."
-      - name: assessment_id
-        description: "Identifiant unique de l'évaluation Red List."
       - name: assessment_date
         description: "Date de l'évaluation au format ISO."
       - name: assessment_year

@@ -314,7 +314,6 @@ async def run_extraction() -> None:
 
         if total_pending == 0:
             print("✅ Rien à mettre à jour.")
-            publish_to_storage(settings.output_dir)
             return
 
         processed_count = 0
