@@ -13,6 +13,7 @@ import csv
 import json
 import logging
 import os
+import re
 import shutil
 import xml.etree.ElementTree as ET  # nosec B405 - métadonnées Eurostat via HTTPS
 from dataclasses import dataclass
@@ -149,6 +150,8 @@ class Dataset:
     measures: dict[str, str]
     filename: str
     supplementary_units: bool = False
+    bulk_directory: str = ""
+    bulk_prefix: str = ""
 
 
 # Unités : ext_go_detail_sims.htm, §4 ; codes CXT_INDICATORS de chaque DSD.
@@ -167,7 +170,23 @@ HS6 = Dataset(
     {"VALUE_EUR": "valeur_en_euros", "QUANTITY_KG": "quantite_en_kg"},
     "commerce_eurostat_hs6_mensuel.csv",
 )
-DATASETS = (CN8, HS6)
+# Les API de ces jeux renvoient 404 ; les archives officielles restent publiées.
+BULK_MEASURES = {
+    "VALUE_EUR": "valeur_en_euros",
+    "QUANTITY_KG": "quantite_en_kg",
+    "QUANTITY_SUPPL_UNIT": "quantite_complementaire",
+}
+ENL = Dataset(
+    "DS-059342",
+    tuple(PRODUCTS),
+    BULK_MEASURES,
+    "commerce_eurostat_enlargement_nc8.csv",
+    bulk_directory="ENL_TRADE_SINCE2002",
+    bulk_prefix="full_enl",
+)
+FILES_URL = "https://ec.europa.eu/eurostat/api/dissemination/files"
+BULK_ROOT = "comext/COMEXT_OTHER_DATA/NON_EU_DATASETS/"
+DATASETS = (CN8, ENL, HS6)
 
 
 def retry_delay(attempt: int, response: requests.Response | None) -> float:
@@ -467,7 +486,40 @@ def read_bulk_nc8(content: bytes, dataset: Dataset) -> pd.DataFrame:
     return df.dropna(subset=list(dataset.measures.values()), how="all")
 
 
+def run_bulk_dataset(dataset: Dataset) -> None:
+    directory = BULK_ROOT + dataset.bulk_directory
+    with request_get(FILES_URL, {"dir": directory}) as response:
+        months = sorted(
+            set(
+                re.findall(
+                    re.escape(dataset.bulk_prefix) + r"(\d{6})\.7z", response.text
+                )
+            )
+        )
+    periods = {period.replace("-", "") for period in TIME}
+    months = [month for month in months if month in periods]
+    if not months:
+        raise RuntimeError(f"Aucune archive mensuelle disponible pour {dataset.code}.")
+    frames = []
+    extracted_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    for month in months:
+        filename = f"{directory}/{dataset.bulk_prefix}{month}.7z"
+        with request_get(FILES_URL, {"file": filename}) as response:
+            df = read_bulk_nc8(response.content, dataset)
+        print(f"{dataset.code} {month} : {len(df)} lignes NC8", flush=True)
+        frames.append(df)
+    final = pd.concat(frames, ignore_index=True)
+    if final.empty:
+        raise RuntimeError(f"Aucune donnée NC8 récupérée pour {dataset.code}.")
+    final["extracted_at"] = extracted_at
+    export_atomic(final, dataset.filename)
+    print(f"{dataset.code} : {len(final)} lignes exportées dans {dataset.filename}")
+
+
 def run_dataset(dataset: Dataset) -> None:
+    if dataset.bulk_directory:
+        run_bulk_dataset(dataset)
+        return
     run_started_at = perf_counter()  # Durée totale, archivage et export inclus
     # Utilisé pour ajouter la date d'extraction dans le jeu de données
     extracted_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
