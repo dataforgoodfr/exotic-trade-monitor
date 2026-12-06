@@ -1,0 +1,9 @@
+version: 2
+
+sources:
+  - name: src_speciesplus_taxon_concepts
+    description: Concepts taxonomiques complets produits par l'ingestion Species+.
+    tables:
+      - name: taxon_concepts
+        meta:
+          external_location: read_csv('input_sources/speciesplus/last_version/tb_taxon_concepts.csv', all_varchar=true)

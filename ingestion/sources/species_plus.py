@@ -12,7 +12,7 @@
 #
 # Les quotas et suspensions CITES sont vides dans le téléchargement : non chargés.
 #
-# À lancer depuis la racine du dépôt : uv run load_source/species_plus.py
+# À lancer depuis la racine du dépôt : uv run ingest species_plus
 
 import gzip
 import io

@@ -1,0 +1,22 @@
+version: 2
+
+models:
+  - name: raw_speciesplus_distributions
+    description: "Distributions géographiques associées aux concepts taxonomiques Species+."
+    columns:
+      - name: taxon_concept_id
+        description: "Identifiant du concept taxonomique parent."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('raw_speciesplus')
+                field: id
+      - name: id
+        description: "Identifiant de la distribution."
+      - name: iso_code2
+        description: "Code ISO à deux lettres du territoire."
+      - name: name
+        description: "Nom du territoire."
+      - name: type
+        description: "Type de distribution."

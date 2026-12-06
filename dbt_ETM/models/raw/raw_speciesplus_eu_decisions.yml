@@ -1,0 +1,48 @@
+version: 2
+
+models:
+  - name: raw_speciesplus_eu_decisions
+    description: "Décisions européennes associées aux concepts taxonomiques Species+."
+    columns:
+      - name: taxon_concept_id
+        description: "Identifiant du concept taxonomique parent."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('raw_speciesplus')
+                field: id
+      - name: id
+        description: "Identifiant de la décision européenne."
+      - name: eu_decision_type_name
+        description: "Nom du type de décision européenne."
+      - name: geo_entity_iso_code2
+        description: "Code ISO à deux lettres de l'entité géographique."
+      - name: geo_entity_name
+        description: "Nom de l'entité géographique."
+      - name: notes
+        description: "Notes associées à la décision européenne."
+      - name: start_date
+        description: "Date de début de la décision européenne."
+      - name: is_current
+        description: "Indique si la décision européenne est actuellement active."
+      - name: eu_decision_type_description
+        description: "Description du type de décision européenne."
+      - name: eu_decision_type_type
+        description: "Catégorie du type de décision européenne."
+      - name: geo_entity_type
+        description: "Type de l'entité géographique."
+      - name: start_event_name
+        description: "Nom de l'événement ayant déclenché la décision."
+      - name: start_event_date
+        description: "Date de l'événement ayant déclenché la décision."
+      - name: start_event_url
+        description: "URL de l'événement ayant déclenché la décision."
+      - name: source_code
+        description: "Code de la source ayant produit la décision."
+      - name: source_name
+        description: "Nom de la source ayant produit la décision."
+      - name: term_code
+        description: "Code du terme concerné."
+      - name: term_name
+        description: "Nom du terme concerné."
