@@ -94,10 +94,10 @@ make ingest
 Vous pouvez aussi ne charger qu'une ou plusieurs sources spécifiques :
 
 ```bash
-uv run ingest cites
+uv run ingest cites_with_storage
 uv run ingest eurostat
 # ou via Makefile :
-make ingest SOURCES=cites
+make ingest SOURCES=cites_with_storage
 ```
 
 ### Ajouter une nouvelle source
@@ -120,10 +120,9 @@ Pour ajouter une nouvelle source de données (aucune modification des workflows 
 2. **Enregistrer la source** dans `ingestion/sources/__init__.py` en l'ajoutant au dictionnaire `SOURCES` :
 
    ```python
-   from ingestion.sources import cites, eurostat, <ma_source>
+   from ingestion.sources import eurostat, <ma_source>
 
    SOURCES: dict[str, Callable[[], None]] = {
-       "cites": cites.run,
        "eurostat": eurostat.run,
        "<ma_source>": <ma_source>.run,
    }

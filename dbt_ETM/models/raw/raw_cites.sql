@@ -10,7 +10,7 @@ SELECT
     "Family" AS "family",-- to rename to not use key_word ?
     "Genus" AS genus,
     "Term" AS term,
-    CAST("Quantity" AS INTEGER) AS quantity,
+    CAST("Quantity" AS DOUBLE) AS quantity,
     "Unit" AS unit,
     "Importer" AS importer,
     "Exporter" AS exporter,
