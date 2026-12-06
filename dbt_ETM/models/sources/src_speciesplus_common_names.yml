@@ -1,0 +1,9 @@
+version: 2
+
+sources:
+  - name: src_speciesplus_common_names
+    description: Noms vernaculaires associés aux concepts taxonomiques Species+.
+    tables:
+      - name: common_names
+        meta:
+          external_location: read_csv('input_sources/speciesplus/last_version/tb_common_names.csv', all_varchar=true)

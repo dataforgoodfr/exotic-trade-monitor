@@ -1,0 +1,9 @@
+version: 2
+
+sources:
+  - name: src_speciesplus_distribution_references
+    description: Références associées aux distributions Species+.
+    tables:
+      - name: distribution_references
+        meta:
+          external_location: read_csv('input_sources/speciesplus/last_version/tb_distribution_references.csv', all_varchar=true)
