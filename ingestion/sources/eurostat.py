@@ -178,53 +178,63 @@ def fetch_comext_data(
         "product": product,  # Même principe pour plusieurs codes NC8
         "indicators": indicator,
     }
+    url = BASE_URL
+    with request_get(url, params) as response:
+        data = response.json()
+        if metrics is not None:
+            metrics["response_bytes"] = len(response.content)
+        return data
+
+
+def request_get(url: str, params: dict | None = None) -> requests.Response:
+    """GET avec reprise des erreurs transitoires, données et référentiels inclus.
+
+    L'appelant ferme la réponse réussie avec un bloc with.
+    """
     for attempt in range(1, MAX_ATTEMPTS + 1):
         response = None
         try:
-            response = requests.get(BASE_URL, params=params, timeout=60)
+            response = requests.get(url, params=params, timeout=60)
             response.raise_for_status()
-            data = response.json()
-            if metrics is not None:
-                # Taille du corps décompressé de la réponse réussie.
-                metrics["response_bytes"] = len(response.content)
-            return data
+            return response
         except (
             requests.ConnectionError,
             requests.Timeout,
             requests.exceptions.ChunkedEncodingError,
             requests.HTTPError,
         ) as error:
+            delay = retry_delay(attempt, response)
+            if response is not None:
+                response.close()
             if isinstance(error, requests.HTTPError) and (
                 response is None or response.status_code not in RETRYABLE_STATUSES
             ):
                 raise
             if attempt == MAX_ATTEMPTS:
                 raise
-            delay = retry_delay(attempt, response)
             logger.warning(
-                "Eurostat pays=%s périodes=%s : tentative %s/%s échouée (%s), "
+                "Eurostat url=%s paramètres=%s : tentative %s/%s échouée (%s), "
                 "nouvel essai dans %.1f s",
-                reporter,
-                years,
+                url,
+                params,
                 attempt,
                 MAX_ATTEMPTS,
                 error,
                 delay,
             )
-        finally:
-            if response is not None:
-                response.close()
         sleep(delay)
 
 
-def export_atomic(df: pd.DataFrame) -> Path:
+def export_atomic(
+    df: pd.DataFrame, filename: str = "commerce_eurostat_mensuel.csv"
+) -> Path:
     """Archive par copie puis remplace le CSV sans exposer d'écriture partielle.
 
     Le temporaire reste sur le même système de fichiers que la destination.
     Une erreur d'écriture, d'archivage ou de remplacement préserve l'ancien CSV.
     """
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    output_file = OUTPUT_DIR / "commerce_eurostat_mensuel.csv"
+    output_file = OUTPUT_DIR / filename
     temporary_path = None
     try:
         with NamedTemporaryFile(
@@ -243,7 +253,9 @@ def export_atomic(df: pd.DataFrame) -> Path:
         if output_file.exists():
             ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
             stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-            shutil.copytree(OUTPUT_DIR, ARCHIVE_DIR / f"archive_{stamp}")
+            previous_version = ARCHIVE_DIR / f"archive_{stamp}"
+            previous_version.mkdir()
+            shutil.copy2(output_file, previous_version / filename)
         os.replace(temporary_path, output_file)
     finally:
         if temporary_path is not None:
@@ -262,8 +274,7 @@ def load_supplementary_units(
     references = []
     for path in ["CLASSIFICATIONS/ENGLISH/CN.txt", "RELATIONS/CN8-SUPPL_UNIT.txt"]:
         rows = {}
-        with requests.get(REFERENCE_URL + path, timeout=60) as response:
-            response.raise_for_status()
+        with request_get(REFERENCE_URL + path) as response:
             # Les fichiers officiels sont tabulés, sans en-tête, encodés en Latin-1.
             records = list(
                 csv.reader(
