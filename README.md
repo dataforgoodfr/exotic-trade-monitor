@@ -147,6 +147,17 @@ Pour ajouter une nouvelle source de données (aucune modification des workflows 
 
 ## Transformation des données
 
+### Configuration S3 Cellar
+
+Pour accéder au stockage Cellar (via download_inputs.py ou via dbt dans profiles.yml) :
+
+1. Créez un fichier `.env` à la racine du projet.
+2. Ajoutez-y vos clés d'accès (disponibles sur le **VaultWarden** du projet via l'[Atoll D4G](https://home.dataforgood.fr/)).
+
+⚠️ **Sécurité :** Ne jamais ajouter le fichier `.env` au suivi Git.
+
+### Utilisation de dbt
+
 Il faut toujours être dans le dossier `dbt_ETM` pour lancer les commandes `dbt` directement (ou utiliser `make dbt-*` depuis la racine).
 
 Pour executer tous les modèles dbt:
@@ -163,20 +174,22 @@ Pour executer un model dbt précis:
 uv run dbt run -s mon_model
 ```
 
-**Pour tester le run et les checks dbt de CI en local avant de pusher:**
+### Tests dbt et CI local
+
+Avant de pousser vos modifications, vous pouvez simuler les étapes de la CI en local.
+
+En pré requis:
+
+1. Avoir commité les modifiations sur git (pas forcement push)
+2. Etre dans le dossier dbt_ETM
+3. Avoir fait la commande `uv run dbt build` en local (ou `make dbt-build`)
+4. Avoir fait la commande `uv run dbt docs generate` en local (ou `make dbt-docs`)
 
 ```bash
 uv run pre-commit run --hook-stage manual  --all-files
 # ou via Makefile :
 make dbt-check
 ```
-
-**Attention, en pré requis** :
-
-1. Avoir commité les modifiations sur git (pas forcement push)
-2. Etre dans le dossier dbt_ETM
-3. Avoir fait la commande `uv run dbt build` en local (ou `make dbt-build`)
-4. Avoir fait la commande `uv run dbt docs generate` en local (ou `make dbt-docs`)
 
 ## Analyse de données
 
