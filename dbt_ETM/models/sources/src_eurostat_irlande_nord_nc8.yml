@@ -1,0 +1,9 @@
+version: 2
+
+sources:
+  - name: src_eurostat_irlande_nord_nc8
+    description: Archives officielles mensuelles NC8 DS-059351, produites par uv run ingest eurostat.
+    tables:
+      - name: trade_file
+        meta:
+          external_location: read_csv('input_sources/eurostat/last_version/commerce_eurostat_irlande_nord_nc8.csv', all_varchar=true)
