@@ -6,10 +6,10 @@ DEFAULT_SOURCES: dict[str, Callable[[], None]] = {
     "cites": cites.run,
     "eurostat": eurostat.run,
     "species_plus": species_plus.run,
-    "iucn": iucn.run,
 }
 
 SOURCES: dict[str, Callable[[], None]] = {
     **DEFAULT_SOURCES,
+    "iucn": iucn.run,
     "cites_with_storage": cites_with_storage.run,
 }

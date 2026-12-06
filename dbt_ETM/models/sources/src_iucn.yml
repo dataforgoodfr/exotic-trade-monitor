@@ -1,0 +1,13 @@
+version: 2
+
+sources:
+  - name: src_iucn
+    description: "Exports CSV bruts des évaluations animales IUCN Red List déposés sur Cellar via `uv run ingest iucn`"
+    tables:
+      - name: iucn_species
+        description: "Dernières évaluations IUCN (règne Animalia, API v4)."
+        meta:
+          # Version locale pour tester sans clés S3 :
+          # external_location: read_csv("input_sources/iucn/last_version/*.csv", all_varchar=true)
+          # Version cible S3 (alignée PR #57) à activer avant merge :
+          external_location: read_csv("s3://extract/iucn/last_version/*.csv", all_varchar=true)
