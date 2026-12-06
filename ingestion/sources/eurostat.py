@@ -14,6 +14,7 @@ import json
 import logging
 import os
 import shutil
+import xml.etree.ElementTree as ET  # nosec B405 - métadonnées Eurostat via HTTPS
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -48,6 +49,8 @@ def compute_months(start_year: int) -> list[str]:
 
 def pays_dans_ue(reporter: str, period: str) -> bool | None:
     """Retourne True si le pays était membre de l'UE à la période donnée, False sinon."""
+    if reporter not in EU_MEMBERSHIP:
+        return False
     start, end = EU_MEMBERSHIP[reporter]
     first_month = f"{period}-01" if len(period) == 4 else period
     last_month = f"{period}-12" if len(period) == 4 else period
@@ -92,7 +95,6 @@ EU_MEMBERSHIP = {
     "SE": ("1995-01", None),  # Suède
     "GB": ("1973-01", "2020-01"),  # Royaume-Uni
 }
-REPORTERS = list(EU_MEMBERSHIP)
 PRODUCTS = [
     "01061100",  # Primates
     "01061200",  # Cétacés, siréniens et pinnipèdes
@@ -130,6 +132,7 @@ MEASURE_COLUMNS = [
 ]
 
 BASE_URL = "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409"
+API_ROOT = "https://ec.europa.eu/eurostat/api/comext/dissemination"
 OUTPUT_DIR = INPUT_SOURCES_DIR / "eurostat" / "last_version"
 ARCHIVE_DIR = INPUT_SOURCES_DIR / "eurostat" / "archive"
 MAX_ATTEMPTS = 5
@@ -223,6 +226,22 @@ def request_get(url: str, params: dict | None = None) -> requests.Response:
                 delay,
             )
         sleep(delay)
+
+
+def available_reporters(dataset_code: str) -> list[str]:
+    """Découvre les pays/territoires déclarants, sans agrégats UE/zone euro."""
+    url = f"{API_ROOT}/sdmx/2.1/contentconstraint/ESTAT/{dataset_code}"
+    with request_get(url) as response:
+        # Source HTTPS fixe ; ElementTree ne résout pas les entités externes.
+        root = ET.fromstring(response.content)  # nosec B314
+    keys = root.findall(".//{*}KeyValue[@id='reporter']")
+    codes = {value.text for key in keys for value in key.findall("{*}Value")}
+    countries = sorted(
+        code for code in codes if code and len(code) == 2 and code not in {"EU", "EA"}
+    )
+    if not countries:
+        raise ValueError(f"Aucun pays déclarant dans les métadonnées {dataset_code}.")
+    return countries
 
 
 def export_atomic(
@@ -376,6 +395,7 @@ def run() -> None:
     run_started_at = perf_counter()  # Durée totale, archivage et export inclus
     # Utilisé pour ajouter la date d'extraction dans le jeu de données
     extracted_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    reporters = available_reporters("DS-045409")
     supplementary_units = load_supplementary_units(PRODUCTS, TIME)
 
     # Un lot par pays/année ; produits et flux restent regroupés.
@@ -387,7 +407,7 @@ def run() -> None:
     batch_count = 0
     empty_batches = 0
     response_bytes = 0
-    for reporter in REPORTERS:
+    for reporter in reporters:
         for year, periods in periods_by_year.items():
             print(
                 f"Récupération : pays={reporter}, année={year}, périodes={len(periods)}..."
@@ -433,7 +453,7 @@ def run() -> None:
         print(f"  Lots traités : {batch_count}, dont {empty_batches} vides")
         print(f"  JSON décompressé reçu au total : {response_bytes / 1024:.1f} Kio")
         print(
-            f"  Périmètre demandé : {len(REPORTERS)} pays, {len(PRODUCTS)} produits, "
+            f"  Périmètre demandé : {len(reporters)} pays, {len(PRODUCTS)} produits, "
             f"{len(FLOWS)} flux ; périodes {min(TIME)} à {max(TIME)}"
         )
     else:
