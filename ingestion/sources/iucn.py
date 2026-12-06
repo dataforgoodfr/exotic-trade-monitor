@@ -10,6 +10,7 @@ Notes techniques :
 """
 
 import asyncio
+import datetime
 import json
 import shutil
 import time
@@ -22,6 +23,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from ingestion import INPUT_SOURCES_DIR
+from ingestion.storage import upload_folder, upload_json
 
 
 # ---------------------------------------------------------
@@ -253,6 +255,13 @@ def save_dataframe(df: pd.DataFrame, target_file: Path) -> None:
     shutil.move(temp_file, target_file)
 
 
+def publish_to_storage(output_dir: Path) -> None:
+    """Publie le dossier local IUCN et ses métadonnées sur Cellar S3."""
+    load_date = datetime.date.today().isoformat()
+    upload_folder(output_dir, "iucn/last_version")
+    upload_json({"load_date": load_date}, "iucn/metadata.json")
+
+
 async def run_extraction() -> None:
     settings = Settings()  # type: ignore[call-arg]
     output_file = settings.output_file
@@ -305,6 +314,7 @@ async def run_extraction() -> None:
 
         if total_pending == 0:
             print("✅ Rien à mettre à jour.")
+            publish_to_storage(settings.output_dir)
             return
 
         processed_count = 0
@@ -337,6 +347,7 @@ async def run_extraction() -> None:
         f"✅ Extraction terminée en {total_time:.1f}s : {output_file} "
         f"({len(results)} lignes, {file_size_kb:.1f} Ko)."
     )
+    publish_to_storage(settings.output_dir)
 
 
 def run() -> None:

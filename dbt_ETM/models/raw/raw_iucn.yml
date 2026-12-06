@@ -1,0 +1,28 @@
+version: 2
+
+models:
+  - name: raw_iucn
+    description: "Table brute des dernières évaluations de conservation IUCN Red List (règne Animalia)."
+    columns:
+      - name: taxon_sis_id
+        description: "Identifiant unique du taxon dans le système SIS de l'IUCN."
+      - name: iucn_scientific_name
+        description: "Nom scientifique du taxon tel que référencé par l'IUCN."
+      - name: assessment_id
+        description: "Identifiant unique de l'évaluation Red List."
+      - name: assessment_date
+        description: "Date de l'évaluation au format ISO."
+      - name: assessment_year
+        description: "Année de publication de l'évaluation."
+      - name: assessment_latest
+        description: "Indique s'il s'agit de l'évaluation la plus récente pour ce taxon."
+      - name: assessment_scopes
+        description: "Portée géographique de l'évaluation au format JSON (ex. Global)."
+      - name: categorie_uicn
+        description: "Code catégorie Liste Rouge IUCN (LC, NT, VU, EN, CR, EW, EX, DD, NE)."
+      - name: possibly_extinct
+        description: "Indique si le taxon est potentiellement éteint."
+      - name: possibly_extinct_in_the_wild
+        description: "Indique si le taxon est potentiellement éteint à l'état sauvage."
+      - name: source_page
+        description: "Numéro de page d'extraction depuis l'API IUCN v4."
