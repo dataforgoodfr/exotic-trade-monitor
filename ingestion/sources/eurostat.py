@@ -10,9 +10,15 @@ Références officielles :
 """
 
 import json
+import logging
+import os
 import shutil
-from datetime import datetime
-from time import perf_counter
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
+from pathlib import Path
+from random import uniform
+from tempfile import NamedTemporaryFile
+from time import perf_counter, sleep
 
 import pandas as pd
 import requests
@@ -141,6 +147,27 @@ MEASURE_COLUMNS = [
 BASE_URL = CONFIG.eurostat.base_url
 OUTPUT_DIR = CONFIG.eurostat_output_dir
 ARCHIVE_DIR = OUTPUT_DIR.parent / "archive"
+MAX_ATTEMPTS = 5
+RETRYABLE_STATUSES = {429, 500, 502, 503, 504}
+logger = logging.getLogger(__name__)
+
+
+def retry_delay(attempt: int, response: requests.Response | None) -> float:
+    """Backoff exponentiel avec jitter ; Retry-After respecté si valide."""
+    # Jitter de temporisation uniquement, sans usage cryptographique.
+    delay = 2 ** (attempt - 1) + uniform(0, 0.5)  # nosec B311
+    if response is not None and (header := response.headers.get("Retry-After")):
+        try:
+            retry_after = float(header)
+        except ValueError:
+            try:
+                retry_after = (
+                    parsedate_to_datetime(header) - datetime.now(UTC)
+                ).total_seconds()
+            except (TypeError, ValueError, OverflowError):
+                return delay
+        delay = max(delay, retry_after)
+    return delay
 
 
 # ---------------------------------------------------------
@@ -166,12 +193,77 @@ def fetch_comext_data(
         "product": product,  # Même principe pour plusieurs codes NC8
         "indicators": indicator,
     }
-    response = requests.get(BASE_URL, params=params, timeout=60)
-    response.raise_for_status()
-    if metrics is not None:
-        # Taille du corps décompressé, et non du transfert réseau compressé.
-        metrics["response_bytes"] = len(response.content)
-    return response.json()
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        response = None
+        try:
+            response = requests.get(BASE_URL, params=params, timeout=60)
+            response.raise_for_status()
+            data = response.json()
+            if metrics is not None:
+                # Taille du corps décompressé de la réponse réussie.
+                metrics["response_bytes"] = len(response.content)
+            return data
+        except (
+            requests.ConnectionError,
+            requests.Timeout,
+            requests.exceptions.ChunkedEncodingError,
+            requests.HTTPError,
+        ) as error:
+            if isinstance(error, requests.HTTPError) and (
+                response is None or response.status_code not in RETRYABLE_STATUSES
+            ):
+                raise
+            if attempt == MAX_ATTEMPTS:
+                raise
+            delay = retry_delay(attempt, response)
+            logger.warning(
+                "Eurostat pays=%s périodes=%s : tentative %s/%s échouée (%s), "
+                "nouvel essai dans %.1f s",
+                reporter,
+                years,
+                attempt,
+                MAX_ATTEMPTS,
+                error,
+                delay,
+            )
+        finally:
+            if response is not None:
+                response.close()
+        sleep(delay)
+
+
+def export_atomic(df: pd.DataFrame) -> Path:
+    """Archive par copie puis remplace le CSV sans exposer d'écriture partielle.
+
+    Le temporaire reste sur le même système de fichiers que la destination.
+    Une erreur d'écriture, d'archivage ou de remplacement préserve l'ancien CSV.
+    """
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    output_file = OUTPUT_DIR / "commerce_eurostat_mensuel.csv"
+    temporary_path = None
+    try:
+        with NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8-sig",
+            newline="",
+            suffix=".tmp",
+            prefix=".eurostat-",
+            dir=OUTPUT_DIR.parent,
+            delete=False,
+        ) as temporary:
+            temporary_path = Path(temporary.name)
+            df.to_csv(temporary, index=False, sep=",")
+            temporary.flush()
+            os.fsync(temporary.fileno())
+        if output_file.exists():
+            ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
+            stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+            shutil.copytree(OUTPUT_DIR, ARCHIVE_DIR / f"archive_{stamp}")
+        os.replace(temporary_path, output_file)
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
+    return output_file
 
 
 def parse_jsonstat(data: dict) -> pd.DataFrame:
@@ -278,22 +370,7 @@ def run() -> None:
         # Ajouter une colonne avec la date d'extraction dans le jeu de données (heure locale pas de l'API)
         final_df["extracted_at"] = extracted_at
 
-        # Historise dans dbt_ETM/input_sources/eurostat/archive
-        if OUTPUT_DIR.exists():
-            ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
-            stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            shutil.move(str(OUTPUT_DIR), str(ARCHIVE_DIR / f"archive_{stamp}"))
-
-        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-
-        output_file = OUTPUT_DIR / "commerce_eurostat_mensuel.csv"
-
-        final_df.to_csv(
-            output_file,
-            index=False,
-            sep=",",
-            encoding="utf-8-sig",  # utf-8-sig évite les soucis d'accents dans Excel/SQL
-        )
+        output_file = export_atomic(final_df)
         print(f"✅ Export terminé : {output_file.name}")
         # Résumé affiché uniquement après une écriture réussie.
         print(f"  Fichier : {output_file}")
