@@ -18,12 +18,14 @@ import xml.etree.ElementTree as ET  # nosec B405 - métadonnées Eurostat via HT
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
+from io import BytesIO
 from pathlib import Path
 from random import uniform
-from tempfile import NamedTemporaryFile
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from time import perf_counter, sleep
 
 import pandas as pd
+import py7zr
 import requests
 from pyjstat import pyjstat
 
@@ -425,6 +427,46 @@ def parse_jsonstat(
 # ---------------------------------------------------------
 # PROGRAMME PRINCIPAL
 # ---------------------------------------------------------
+def read_bulk_nc8(content: bytes, dataset: Dataset) -> pd.DataFrame:
+    """Ne conserve que les vrais codes NC8 ciblés, jamais les codes HS6 suffixés XX."""
+    with TemporaryDirectory() as directory:
+        with py7zr.SevenZipFile(BytesIO(content)) as archive:
+            names = archive.getnames()
+            if len(names) != 1 or Path(names[0]).name != names[0]:
+                raise ValueError(
+                    "Archive Eurostat inattendue : un seul fichier est attendu."
+                )
+            archive.extractall(path=directory)
+        chunks = []
+        for chunk in pd.read_csv(
+            Path(directory) / names[0], dtype=str, chunksize=100_000
+        ):
+            chunk = chunk.loc[
+                chunk["PRODUCT_NC"].isin(dataset.products) & chunk["FLOW"].isin(FLOWS)
+            ].copy()
+            chunks.append(chunk)
+    df = pd.concat(chunks, ignore_index=True)
+    columns = {
+        "REPORTER": "reporter_code",
+        "PARTNER": "partner_code",
+        "PRODUCT_NC": "product_code",
+        "FLOW": "flow_code",
+        "PERIOD": "time_period",
+        "TRADE_TYPE": "trade_type",
+        "STAT_PROCEDURE": "stat_procedure",
+        "SUPPL_UNIT": "unite_complementaire",
+        **dataset.measures,
+    }
+    df = df[list(columns)].rename(columns=columns)
+    df["time_period"] = df["time_period"].str[:4] + "-" + df["time_period"].str[4:]
+    df["unite_complementaire"] = df["unite_complementaire"].replace("PST", "p/st")
+    for column in dataset.measures.values():
+        df[column] = pd.to_numeric(df[column], errors="raise")
+    # NO_SU : aucun comptage d'individus, même si le fichier contient un zéro.
+    df.loc[df["unite_complementaire"].eq("NO_SU"), "quantite_complementaire"] = pd.NA
+    return df.dropna(subset=list(dataset.measures.values()), how="all")
+
+
 def run_dataset(dataset: Dataset) -> None:
     run_started_at = perf_counter()  # Durée totale, archivage et export inclus
     # Utilisé pour ajouter la date d'extraction dans le jeu de données
