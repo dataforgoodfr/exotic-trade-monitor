@@ -148,10 +148,31 @@ Pour ajouter une nouvelle source de données (aucune modification des workflows 
 
 ### Configuration S3 Cellar
 
-Pour accéder au stockage Cellar (via download_inputs.py ou via dbt dans profiles.yml) :
+L'ingestion publie les sources sur Cellar et dbt les lit directement depuis ce stockage.
 
-1. Créez un fichier `.env` à la racine du projet.
-2. Ajoutez-y vos clés d'accès (disponibles sur le **VaultWarden** du projet via l'[Atoll D4G](https://home.dataforgood.fr/)).
+1. Copiez `.env.template` vers `.env` à la racine du projet.
+2. Ajoutez-y les clés du stockage visé : `CLEVER_KEY_ID` et `CLEVER_KEY_SECRET` (les clés du projet sont disponibles sur le **VaultWarden** via l'[Atoll D4G](https://home.dataforgood.fr/)).
+3. Pour un autre environnement, adaptez les paramètres suivants :
+
+   | Variable | Valeur par défaut | Utilisation |
+   | --- | --- | --- |
+   | `CELLAR_HOST` | `cellar-c2.services.clever-cloud.com` | Nom d'hôte sans `https://` ni chemin |
+   | `CELLAR_REGION` | `par` | Région S3 |
+   | `CELLAR_BUCKET` | `extract` | Bucket des sources, utilisé en écriture par l'ingestion et en lecture par dbt |
+
+   Par exemple, pour le stockage de test : `CELLAR_BUCKET=etm-test`, avec les clés de ce stockage.
+
+Les variables de l'environnement ont priorité sur `.env`. Sans surcharge, l'ingestion
+conserve les valeurs de `ingestion/config.yaml` et dbt utilise les valeurs par défaut
+ci-dessus. Ces trois paramètres peuvent être omis ou laissés vides. Les clés restent obligatoires.
+
+**TODO :** Quand la staging sera prête, revoir les valeurs Cellar par défaut,
+actuellement celles de la production, et définir explicitement les destinations
+de chaque environnement.
+
+En CI, les variables peuvent être injectées directement, sans fichier `.env`.
+Le bucket de publication de la base DuckDB (`duckdb` dans la CI actuelle) est distinct
+du bucket des sources ; `CELLAR_BUCKET` ne modifie pas cette destination.
 
 ⚠️ **Sécurité :** Ne jamais ajouter le fichier `.env` au suivi Git.
 

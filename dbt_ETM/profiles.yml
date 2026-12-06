@@ -8,9 +8,9 @@ dbt_ETM:
         - httpfs
       secrets:
         - type: s3
-          endpoint: "cellar-c2.services.clever-cloud.com"
-          region: "par"
-          url_style: "path"
+          endpoint: "{{ env_var('CELLAR_HOST', '') or 'cellar-c2.services.clever-cloud.com' }}"
+          region: "{{ env_var('CELLAR_REGION', '') or 'par' }}"
+          url_style: path
           use_ssl: true
           key_id: "{{ env_var('CLEVER_KEY_ID') }}"
           secret: "{{ env_var('CLEVER_KEY_SECRET') }}"

@@ -137,6 +137,9 @@ class Settings(BaseSettings):
     clever_key_secret: SecretStr | None = Field(
         default=None, validation_alias="CLEVER_KEY_SECRET"
     )
+    cellar_host: str | None = Field(default=None, validation_alias="CELLAR_HOST")
+    cellar_region: str | None = Field(default=None, validation_alias="CELLAR_REGION")
+    cellar_bucket: str | None = Field(default=None, validation_alias="CELLAR_BUCKET")
     speciesplus_token: SecretStr | None = Field(
         default=None, validation_alias="SPECIESPLUS_TOKEN"
     )
@@ -144,3 +147,12 @@ class Settings(BaseSettings):
 
 CONFIG: LoadConfig = load_config()
 SETTINGS: Settings = Settings()
+CELLAR_CONFIG = CellarConfig(
+    endpoint_url=(
+        f"https://{SETTINGS.cellar_host}"
+        if SETTINGS.cellar_host
+        else CONFIG.cellar.endpoint_url
+    ),
+    region=SETTINGS.cellar_region or CONFIG.cellar.region,
+    bucket=SETTINGS.cellar_bucket or CONFIG.cellar.bucket,
+)
