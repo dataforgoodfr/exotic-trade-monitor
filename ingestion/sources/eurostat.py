@@ -184,9 +184,17 @@ ENL = Dataset(
     bulk_directory="ENL_TRADE_SINCE2002",
     bulk_prefix="full_enl",
 )
+NI = Dataset(
+    "DS-059351",
+    tuple(PRODUCTS),
+    BULK_MEASURES,
+    "commerce_eurostat_irlande_nord_nc8.csv",
+    bulk_directory="XI_TRADE_SINCE_2021",
+    bulk_prefix="full_xi_v2_",
+)
+DATASETS = (CN8, ENL, NI, HS6)
 FILES_URL = "https://ec.europa.eu/eurostat/api/dissemination/files"
 BULK_ROOT = "comext/COMEXT_OTHER_DATA/NON_EU_DATASETS/"
-DATASETS = (CN8, ENL, HS6)
 
 
 def retry_delay(attempt: int, response: requests.Response | None) -> float:
@@ -604,6 +612,8 @@ def run_dataset(dataset: Dataset) -> None:
 def run() -> None:
     """Extrait tous les pays de chaque jeu dans son CSV, atomique par fichier.
 
+    Le HS6 commun permet les comparaisons ; le NC8 disponible apporte le détail.
+    Les jeux se recouvrent et ne sont pas additionnables.
     Une erreur interrompt le programme et empêche la publication Cellar.
     """
     for dataset in DATASETS:
