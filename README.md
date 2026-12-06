@@ -155,6 +155,14 @@ Pour accéder au stockage Cellar (via download_inputs.py ou via dbt dans profile
 
 ⚠️ **Sécurité :** Ne jamais ajouter le fichier `.env` au suivi Git.
 
+Pour bien recharger les (nouvelles) variables du .env : faire les commandes suivantes depuis la racine du dépot.
+
+```bash
+set -a
+source .env
+set +a
+```
+
 ### Utilisation de dbt
 
 Il faut toujours être dans le dossier `dbt_ETM` pour lancer les commandes `dbt` directement (ou utiliser `make dbt-*` depuis la racine).
