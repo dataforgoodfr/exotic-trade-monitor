@@ -9,6 +9,7 @@ Références officielles :
   https://ec.europa.eu/eurostat/documents/3859598/23178546/KS-01-26-012-EN-N.pdf/a502437f-c3d2-b1c8-df8b-95ed12e992a0
 """
 
+import csv
 import json
 import logging
 import os
@@ -103,26 +104,10 @@ PRODUCTS = [
     "03011100",  # Poissons d’ornement d’eau douce
     "03011900",  # Autres poissons d’ornement
 ]
-# Unités NC8 vérifiées dans chaque millésime 2013–2026 ; p/st = nombre d'individus.
-# None = aucune unité supplémentaire définie pour ce produit.
-# Mapping manuel provisoire : SUPPL_UNIT n'est pas exposé par la requête DS-045409 testée.
-# TODO : charger le référentiel officiel NC8 annuel (API ou fichier), puis joindre
-# les unités par code produit + année, sans assimiler une unité inconnue à p/st.
-# Sources : NC 2013 et NC 2026 (les millésimes intermédiaires concordent).
-# https://www.legislation.gov.uk/eur/2012/927/pdfs/eur_20120927_adopted_en.pdf
-# https://www.statistik.at/fileadmin/pages/1135/Verordnung_BJ26_EN_TXT.pdf
-SUPPLEMENTARY_UNITS = {
-    "01061100": "p/st",
-    "01061200": "p/st",
-    "01062000": "p/st",
-    "01063100": "p/st",
-    "01063200": "p/st",
-    "01063980": None,
-    "01064900": None,
-    "03011100": None,
-    "03011900": None,
-}
-SUPPLEMENTARY_UNIT_YEARS = (2013, 2026)
+REFERENCE_URL = (
+    "https://ec.europa.eu/eurostat/api/dissemination/files?file="
+    "comext/COMEXT_METADATA/CLASSIFICATIONS_AND_RELATIONS/"
+)
 FLOWS = ["1", "2"]  # 1 = Import, 2 = Export
 FREQ = "M"  # "A" = annuel, "M" = mensuel
 # De START_YEAR jusqu'à l'année en cours (décision PO : analyse des données depuis 2013)
@@ -266,7 +251,63 @@ def export_atomic(df: pd.DataFrame) -> Path:
     return output_file
 
 
-def parse_jsonstat(data: dict) -> pd.DataFrame:
+def load_supplementary_units(
+    products: list[str], periods: list[str]
+) -> dict[tuple[str, str], str | None]:
+    """Charge les unités officielles une fois par collecte, sans fichier intermédiaire.
+
+    NO_SU = code NC8 valide sans unité ; None = code inconnu à cette date.
+    Les bornes sont inclusives ; la période est datée à son premier jour.
+    """
+    references = []
+    for path in ["CLASSIFICATIONS/ENGLISH/CN.txt", "RELATIONS/CN8-SUPPL_UNIT.txt"]:
+        rows = {}
+        with requests.get(REFERENCE_URL + path, timeout=60) as response:
+            response.raise_for_status()
+            # Les fichiers officiels sont tabulés, sans en-tête, encodés en Latin-1.
+            records = list(
+                csv.reader(
+                    response.content.decode("latin1").splitlines(), delimiter="\t"
+                )
+            )
+        if not records or any(len(row) != 4 for row in records):
+            raise ValueError(f"Référentiel Eurostat vide ou invalide : {path}")
+        for row in records:
+            if row[0] in products:
+                rows.setdefault(row[0], []).append(row)
+        references.append(rows)
+    cn, units = references
+
+    def active(start: str, end: str, date: datetime) -> bool:
+        return (
+            datetime.strptime(start, "%d/%m/%Y")
+            <= date
+            <= datetime.strptime(end, "%d/%m/%Y")
+        )
+
+    result = {}
+    for product in products:
+        for period in periods:
+            date = datetime.strptime(
+                period + ("-01-01" if len(period) == 4 else "-01"), "%Y-%m-%d"
+            )
+            known = any(active(row[1], row[2], date) for row in cn.get(product, []))
+            matches = {
+                row[1] for row in units.get(product, []) if active(row[2], row[3], date)
+            }
+            if len(matches) > 1 or (matches and not known):
+                raise ValueError(
+                    f"Référentiels Eurostat incohérents : {product}/{period}"
+                )
+            unit = next(iter(matches), "NO_SU") if known else None
+            # Alias historique conservé ; les autres codes d'unité restent officiels.
+            result[product, period] = "p/st" if unit == "PST" else unit
+    return result
+
+
+def parse_jsonstat(
+    data: dict, supplementary_units: dict[tuple[str, str], str | None]
+) -> pd.DataFrame:
     """Retourne une ligne par pays, partenaire, période, produit et flux."""
     # Évite l'erreur pyjstat lorsque la réponse ne contient aucune observation.
     if not data.get("value") or 0 in data.get("size", []):
@@ -279,12 +320,12 @@ def parse_jsonstat(data: dict) -> pd.DataFrame:
         df["product_query"] = codes.loc[df.index, "product"]
         df["flow_query"] = codes.loc[df.index, "flow"]
         # Référentiel produit : l'unité reste connue même si la quantité est absente.
-        years = codes["time"].str[:4].astype(int)
-        df["unite_complementaire"] = (
-            codes["product"]
-            .map(SUPPLEMENTARY_UNITS)
-            .where(years.between(*SUPPLEMENTARY_UNIT_YEARS))
-            .astype("string")  # Produit ou millésime non vérifié : valeur manquante.
+        df["unite_complementaire"] = pd.array(
+            [
+                supplementary_units.get((product, period))
+                for product, period in zip(codes["product"], codes["time"], strict=True)
+            ],
+            dtype="string",
         )
         # Appartenance du pays déclarant à la période de chaque observation.
         df["pays_dans_ue"] = pd.array(
@@ -324,6 +365,7 @@ def run() -> None:
     run_started_at = perf_counter()  # Durée totale, archivage et export inclus
     # Utilisé pour ajouter la date d'extraction dans le jeu de données
     extracted_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    supplementary_units = load_supplementary_units(PRODUCTS, TIME)
 
     # Un lot par pays/année ; produits et flux restent regroupés.
     periods_by_year: dict[str, list[str]] = {}
@@ -345,7 +387,7 @@ def run() -> None:
             raw = fetch_comext_data(
                 PRODUCTS, FLOWS, periods, reporter, FREQ, INDICATORS, metrics=metrics
             )
-            df = parse_jsonstat(raw)
+            df = parse_jsonstat(raw, supplementary_units)
             batch_count += 1
             response_bytes += metrics["response_bytes"]
             print(
