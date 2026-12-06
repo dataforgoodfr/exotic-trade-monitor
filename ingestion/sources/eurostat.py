@@ -1,3 +1,14 @@
+"""Collecte des données de commerce international via l'API Eurostat Comext.
+
+Références officielles :
+- Guide API Comext : accès, jeux disponibles et contraintes d'extraction.
+  https://ec.europa.eu/eurostat/en/web/user-guides/data-browser/api-data-access/api-getting-started/comext-database
+- Métadonnées du commerce international : dimensions, valeurs et quantités (§3.4).
+  https://ec.europa.eu/eurostat/cache/metadata/en/ext_go_agg_esms.htm
+- Manuel Comext : interprétation des données et unités complémentaires.
+  https://ec.europa.eu/eurostat/documents/3859598/23178546/KS-01-26-012-EN-N.pdf/a502437f-c3d2-b1c8-df8b-95ed12e992a0
+"""
+
 import json
 import shutil
 from datetime import datetime
@@ -28,7 +39,7 @@ def compute_months(start_year: int) -> list[str]:
     ]
 
 
-def pays_in_ue(reporter: str, period: str) -> bool | None:
+def pays_dans_ue(reporter: str, period: str) -> bool | None:
     """Retourne True si le pays était membre de l'UE à la période donnée, False sinon."""
     start, end = EU_MEMBERSHIP[reporter]
     first_month = f"{period}-01" if len(period) == 4 else period
@@ -86,6 +97,26 @@ PRODUCTS = [
     "03011100",  # Poissons d’ornement d’eau douce
     "03011900",  # Autres poissons d’ornement
 ]
+# Unités NC8 vérifiées dans chaque millésime 2013–2026 ; p/st = nombre d'individus.
+# None = aucune unité supplémentaire définie pour ce produit.
+# Mapping manuel provisoire : SUPPL_UNIT n'est pas exposé par la requête DS-045409 testée.
+# TODO : charger le référentiel officiel NC8 annuel (API ou fichier), puis joindre
+# les unités par code produit + année, sans assimiler une unité inconnue à p/st.
+# Sources : NC 2013 et NC 2026 (les millésimes intermédiaires concordent).
+# https://www.legislation.gov.uk/eur/2012/927/pdfs/eur_20120927_adopted_en.pdf
+# https://www.statistik.at/fileadmin/pages/1135/Verordnung_BJ26_EN_TXT.pdf
+SUPPLEMENTARY_UNITS = {
+    "01061100": "p/st",
+    "01061200": "p/st",
+    "01062000": "p/st",
+    "01063100": "p/st",
+    "01063200": "p/st",
+    "01063980": None,
+    "01064900": None,
+    "03011100": None,
+    "03011900": None,
+}
+SUPPLEMENTARY_UNIT_YEARS = (2013, 2026)
 FLOWS = ["1", "2"]  # 1 = Import, 2 = Export
 FREQ = "M"  # "A" = annuel, "M" = mensuel
 # De START_YEAR jusqu'à l'année en cours (décision PO : analyse des données depuis 2013)
@@ -96,7 +127,16 @@ if FREQ == "A":
 elif FREQ == "M":
     TIME = compute_months(START_YEAR)  # De janvier START_YEAR au mois en cours
 
-INDICATOR = "VALUE_IN_EUROS"  # ou "QUANTITY_IN_KG"
+INDICATORS = ["VALUE_IN_EUROS", "QUANTITY_IN_100KG", "SUPPLEMENTARY_QUANTITY"]
+# Alias conservés pour dbt ; tout nouvel indicateur utilise son code en minuscules.
+INDICATOR_COLUMN_NAMES = {
+    "VALUE_IN_EUROS": "valeur_en_euros",
+    "QUANTITY_IN_100KG": "quantite_par_100kg",
+    "SUPPLEMENTARY_QUANTITY": "quantite_complementaire",
+}
+MEASURE_COLUMNS = [
+    INDICATOR_COLUMN_NAMES.get(indicator, indicator.lower()) for indicator in INDICATORS
+]
 
 BASE_URL = CONFIG.eurostat.base_url
 OUTPUT_DIR = CONFIG.eurostat_output_dir
@@ -112,7 +152,7 @@ def fetch_comext_data(
     years: list[str],
     reporter: str,
     freq: str,
-    indicator: str,
+    indicator: str | list[str],
     *,
     metrics: dict[str, int] | None = None,
 ) -> dict:
@@ -135,7 +175,7 @@ def fetch_comext_data(
 
 
 def parse_jsonstat(data: dict) -> pd.DataFrame:
-    """Parse une réponse JSON-stat en DataFrame tidy."""
+    """Retourne une ligne par pays, partenaire, période, produit et flux."""
     # Évite l'erreur pyjstat lorsque la réponse ne contient aucune observation.
     if not data.get("value") or 0 in data.get("size", []):
         return pd.DataFrame()
@@ -143,13 +183,21 @@ def parse_jsonstat(data: dict) -> pd.DataFrame:
     df = dataset.write("dataframe").dropna(subset=["value"]).copy()  # Garde les zéros
     if not df.empty:
         # Codes réels par ligne, même avec plusieurs produits et flux.
-        codes = dataset.write("dataframe", naming="id")
+        codes = dataset.write("dataframe", naming="id").loc[df.index].copy()
         df["product_query"] = codes.loc[df.index, "product"]
         df["flow_query"] = codes.loc[df.index, "flow"]
+        # Référentiel produit : l'unité reste connue même si la quantité est absente.
+        years = codes["time"].str[:4].astype(int)
+        df["unite_complementaire"] = (
+            codes["product"]
+            .map(SUPPLEMENTARY_UNITS)
+            .where(years.between(*SUPPLEMENTARY_UNIT_YEARS))
+            .astype("string")  # Produit ou millésime non vérifié : valeur manquante.
+        )
         # Appartenance du pays déclarant à la période de chaque observation.
-        df["pays_in_UE"] = pd.array(
+        df["pays_dans_ue"] = pd.array(
             [
-                pays_in_ue(reporter, period)
+                pays_dans_ue(reporter, period)
                 for reporter, period in zip(
                     codes.loc[df.index, "reporter"],
                     codes.loc[df.index, "time"],
@@ -158,7 +206,21 @@ def parse_jsonstat(data: dict) -> pd.DataFrame:
             ],
             dtype="boolean",  # Années partielles conservées comme valeurs manquantes
         )
-        # ajouter la date de derniere MAJ retournée par l'api
+        # Le pivot sur les codes évite de confondre des libellés identiques.
+        dimensions = [name for name in data["id"] if name != "indicators"]
+        if not codes["indicators"].isin(INDICATORS).all():
+            raise ValueError("Indicateur Eurostat inattendu dans la réponse.")
+        # pivot() échoue sur les doublons : aucune somme implicite.
+        measures = codes.pivot(index=dimensions, columns="indicators", values="value")
+        # Seuls les indicateurs configurés sont exportés, même sans valeur reçue.
+        measures = measures.reindex(columns=INDICATORS)
+        measures.columns = MEASURE_COLUMNS
+        # Masse conservée dans l'unité API : centaines de kg.
+        labels = df.drop(columns=["INDICATORS", "value"])
+        labels.index = pd.MultiIndex.from_frame(codes[dimensions])
+        labels = labels.loc[~labels.index.duplicated()]
+        # Une mesure absente reste nulle ; les autres mesures restent disponibles.
+        df = labels.join(measures, validate="one_to_one").reset_index(drop=True)
         df["api_updated"] = data.get("updated")
     return df
 
@@ -189,7 +251,7 @@ def run() -> None:
             metrics: dict[str, int] = {}
             # Toute erreur interrompt la collecte avant l'archivage et l'export.
             raw = fetch_comext_data(
-                PRODUCTS, FLOWS, periods, reporter, FREQ, INDICATOR, metrics=metrics
+                PRODUCTS, FLOWS, periods, reporter, FREQ, INDICATORS, metrics=metrics
             )
             df = parse_jsonstat(raw)
             batch_count += 1
@@ -197,7 +259,8 @@ def run() -> None:
             print(
                 f"Lot {reporter}/{year} : {perf_counter() - started_at:.2f} s | "
                 f"JSON décompressé={metrics['response_bytes'] / 1024:.1f} Kio | "
-                f"{len(df)} valeurs renseignées"
+                f"{len(df)} lignes après pivot | "
+                f"{int(df[MEASURE_COLUMNS].count().sum()) if not df.empty else 0} mesures renseignées"
             )
             if df.empty:
                 empty_batches += 1
