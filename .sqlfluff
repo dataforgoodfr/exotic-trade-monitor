@@ -1,8 +1,9 @@
 [sqlfluff]
 dialect = duckdb
-exclude_rules = RF06
+exclude_rules = RF06,ST06
 max_line_length = 120
 # RF06 autoriser les ""
+# ST06 ne réorganise pas les colonnes : Select wildcards then simple targets before calculations and aggregates.
 
 # Mots-clés SQL (SELECT, FROM, AS)
 [sqlfluff:rules:capitalisation.keywords]

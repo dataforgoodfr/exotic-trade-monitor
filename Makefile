@@ -12,7 +12,7 @@ install: ## Install all dependencies locally
 install-ingestion: ## Install only ingestion package dependencies
 	uv sync --no-default-groups
 
-ingest: ## Run data ingestion (all sources, or e.g. make ingest SOURCES=cites)
+ingest: ## Run data ingestion (all sources, or e.g. make ingest SOURCES=cites_with_storage)
 	uv run ingest $(SOURCES)
 
 dbt-deps: ## Install dbt packages
