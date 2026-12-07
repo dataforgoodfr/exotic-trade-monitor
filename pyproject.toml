@@ -26,6 +26,7 @@ dependencies = [
     "marimo>=0.25.2",
     "boto3>=1.44.9",
     "python-dotenv>=1.2.4",
+    "seaborn>=0.13.2",
 ]
 
 [tool.ruff.lint]
