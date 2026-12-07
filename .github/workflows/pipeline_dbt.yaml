@@ -4,11 +4,15 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "dbt_ETM/**"
+      - dbt_ETM/**
+      - .dbt-checkpoint.yaml
+      - .github/workflows/pipeline_dbt.yaml
   push:
     branches: [main]
     paths:
-      - "dbt_ETM/**"
+      - dbt_ETM/**
+      - .dbt-checkpoint.yaml
+      - .github/workflows/pipeline_dbt.yaml
 
 permissions:
   contents: read
@@ -74,6 +78,22 @@ jobs:
           uv run dbt run
           uv run dbt test
           uv run dbt docs generate
+
+      # Advisory until missing Species+ key tests are addressed separately.
+      - name: Check model uniqueness test coverage (advisory)
+        id: key-uniqueness
+        continue-on-error: true
+        run: uv run pre-commit run check-model-has-tests-by-group --hook-stage manual --all-files
+
+      - name: Check model not-null test coverage (advisory)
+        id: key-not-null
+        continue-on-error: true
+        run: uv run pre-commit run check-model-has-tests-by-name --hook-stage manual --all-files
+
+      - name: Warn about missing key test coverage
+        if: ${{ steps.key-uniqueness.outcome == 'failure' || steps.key-not-null.outcome == 'failure' }}
+        run: |
+          echo "::warning::Contrôles des tests de clés en échec. Consultez les logs. Ces contrôles restent non bloquants."
 
       - name: dbt checks
         run: |
