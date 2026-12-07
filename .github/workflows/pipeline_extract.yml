@@ -4,11 +4,11 @@ on:
   pull_request: # TO TEST : temporaire / ne lancer le chargement que des nouvelles sources ajoutées ??
     branches: [main]
     paths:
-      - "load_source/**"
+      - "ingestion/**"
   push: # TO DO : ne lancer le chargement que des nouvelles sources ajoutées
     branches: [main]
     paths:
-      - "load_source/**"
+      - "ingestion/**"
   workflow_dispatch: # déclenchement manuel depuis l'onglet Actions pour le refresh de TOUTES les sources (annuel?) par l'association
 
 permissions:
@@ -22,6 +22,8 @@ jobs:
   extract-and-publish:
     name: Download inputs and publish to Cellar
     runs-on: ubuntu-latest
+    env:
+      UV_NO_SYNC: "1"
 
     steps:
       - name: Checkout repo
@@ -35,12 +37,12 @@ jobs:
       - name: Install and sync uv
         run: |
           pip install uv
-          uv sync
+          uv sync --no-default-groups
 
       - name: Run ingestion scripts (download + publish to Cellar)
         env:
           CLEVER_KEY_ID: ${{ secrets.CELLAR_KEY_ID }}
           CLEVER_KEY_SECRET: ${{ secrets.CELLAR_KEY_SECRET }}
         run: |
-          uv run load_source/cites_with_storage.py
-#TO DO          uv run load_source/eurostat_with_storage.py
+          uv run ingest cites_with_storage
+# TO DO: uv run ingest eurostat_with_storage

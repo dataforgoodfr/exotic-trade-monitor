@@ -1,5 +1,11 @@
 # Necessaire pour forcer l'approbation d'un lead tech pour merger une branche sur main
 * @20k-P @IoanaCT @twagger @gazeden @Nicolas-Thomazo
 
-# Pour ajouter un code owner sur un chemin specifique :
-# /chemin @code-owner
+# Code owners par domaine.
+# remplace les owners globaux du * pour les chemins concernes.
+/notebooks/ @IoanaCT
+/dbt_ETM/ @20k-P
+/.github/ @twagger @gazeden @Nicolas-Thomazo
+/metabase/ @twagger
+/ingestion/ @gazeden @Nicolas-Thomazo
+/d4g-utils/ @20k-P @gazeden @Nicolas-Thomazo
