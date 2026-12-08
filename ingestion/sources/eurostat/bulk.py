@@ -51,6 +51,7 @@ def read_bulk_nc8(content: bytes, dataset: Dataset) -> pd.DataFrame:
     for column in dataset.measures.values():
         df[column] = pd.to_numeric(df[column], errors="raise")
     # NO_SU : aucun comptage d'individus, même si le fichier contient un zéro.
+    # TODO: gérer l’absence de quantité complémentaire si les mesures sont modifiées.
     df.loc[df["unite_complementaire"].eq("NO_SU"), "quantite_complementaire"] = pd.NA
     return df.dropna(subset=list(dataset.measures.values()), how="all")
 

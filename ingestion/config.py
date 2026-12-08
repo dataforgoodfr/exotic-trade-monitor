@@ -49,16 +49,36 @@ class CitesConfig(BaseModel):
     output_dir: Path
 
 
+class EurostatDatasetConfig(BaseModel):
+    """Paramètres d’un jeu Eurostat et correspondance des mesures CSV."""
+
+    code: str
+    product_digits: int
+    measures: dict[str, str]
+    filename: str
+    supplementary_units: bool = False
+    bulk_directory: str = ""
+    bulk_prefix: str = ""
+
+
 class EurostatConfig(BaseModel):
-    base_url: str
-    reporter: str
+    """Paramètres de collecte Eurostat chargés depuis config.yaml."""
+
+    # TODO: valider les codes NC8, les flux, les bornes et les fichiers distincts.
+    # TODO: vérifier la compatibilité de la fréquence avec les archives mensuelles.
+    api_root: str
+    files_url: str
+    reference_url: str
+    bulk_root: str
     products: list[str]
     flows: list[str]
     freq: str
     start_year: int
-    indicator: str
     output_dir: Path
-    output_file: str
+    timeout_seconds: float
+    max_attempts: int
+    retryable_statuses: list[int]
+    datasets: dict[str, EurostatDatasetConfig]
 
 
 class CellarConfig(BaseModel):

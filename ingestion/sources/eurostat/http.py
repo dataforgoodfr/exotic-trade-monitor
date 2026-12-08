@@ -8,7 +8,7 @@ from time import sleep
 
 import requests
 
-from .constants import MAX_ATTEMPTS, RETRYABLE_STATUSES
+from .constants import MAX_ATTEMPTS, RETRYABLE_STATUSES, TIMEOUT_SECONDS
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +39,7 @@ def request_get(url: str, params: dict | None = None) -> requests.Response:
     for attempt in range(1, MAX_ATTEMPTS + 1):
         response = None
         try:
-            response = requests.get(url, params=params, timeout=60)
+            response = requests.get(url, params=params, timeout=TIMEOUT_SECONDS)
             response.raise_for_status()
             return response
         except (

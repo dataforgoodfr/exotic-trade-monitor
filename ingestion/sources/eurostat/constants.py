@@ -57,47 +57,22 @@ EU_MEMBERSHIP = {
     "SE": ("1995-01", None),  # Suède
     "GB": ("1973-01", "2020-01"),  # Royaume-Uni
 }
-PRODUCTS = [
-    "01061100",  # Primates
-    "01061200",  # Cétacés, siréniens et pinnipèdes
-    "01062000",  # Reptiles
-    "01063100",  # Oiseaux de proie
-    "01063200",  # Psittaciformes : perroquets, perruches…
-    "01063980",  # Autres oiseaux
-    "01064900",  # Insectes hors abeilles
-    "03011100",  # Poissons d’ornement d’eau douce
-    "03011900",  # Autres poissons d’ornement
-]
-REFERENCE_URL = (
-    "https://ec.europa.eu/eurostat/api/dissemination/files?file="
-    "comext/COMEXT_METADATA/CLASSIFICATIONS_AND_RELATIONS/"
-)
-FLOWS = ["1", "2"]  # 1 = Import, 2 = Export
-FREQ = "M"  # "A" = annuel, "M" = mensuel
-# De START_YEAR jusqu'à l'année en cours (décision PO : analyse des données depuis 2013)
-START_YEAR = 2013
-
+# Valeurs chargées au démarrage depuis ingestion/config.yaml.
+PRODUCTS = CONFIG.eurostat.products
+FLOWS = CONFIG.eurostat.flows
+FREQ = CONFIG.eurostat.freq
+START_YEAR = CONFIG.eurostat.start_year
 if FREQ == "A":
     TIME = compute_years(datetime.now().year - START_YEAR + 1)
 elif FREQ == "M":
-    TIME = compute_months(START_YEAR)  # De janvier START_YEAR au mois en cours
-
-INDICATORS = ["VALUE_IN_EUROS", "QUANTITY_IN_100KG", "SUPPLEMENTARY_QUANTITY"]
-# Alias conservés pour dbt ; tout nouvel indicateur utilise son code en minuscules.
-INDICATOR_COLUMN_NAMES = {
-    "VALUE_IN_EUROS": "valeur_en_euros",
-    "QUANTITY_IN_100KG": "quantite_par_100kg",
-    "SUPPLEMENTARY_QUANTITY": "quantite_complementaire",
-}
-MEASURE_COLUMNS = [
-    INDICATOR_COLUMN_NAMES.get(indicator, indicator.lower()) for indicator in INDICATORS
-]
+    TIME = compute_months(START_YEAR)
 
 OUTPUT_DIR = CONFIG.eurostat_output_dir
 ARCHIVE_DIR = OUTPUT_DIR.parent / "archive"
-API_ROOT = "https://ec.europa.eu/eurostat/api/comext/dissemination"
-MAX_ATTEMPTS = 5
-RETRYABLE_STATUSES = {429, 500, 502, 503, 504}
-
-FILES_URL = "https://ec.europa.eu/eurostat/api/dissemination/files"
-BULK_ROOT = "comext/COMEXT_OTHER_DATA/NON_EU_DATASETS/"
+API_ROOT = CONFIG.eurostat.api_root
+REFERENCE_URL = CONFIG.eurostat.reference_url
+FILES_URL = CONFIG.eurostat.files_url
+BULK_ROOT = CONFIG.eurostat.bulk_root
+MAX_ATTEMPTS = CONFIG.eurostat.max_attempts
+RETRYABLE_STATUSES = set(CONFIG.eurostat.retryable_statuses)
+TIMEOUT_SECONDS = CONFIG.eurostat.timeout_seconds

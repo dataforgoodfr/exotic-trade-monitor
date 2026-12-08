@@ -49,7 +49,7 @@ Les partenaires géographiques regroupés restent présents : ne pas les additio
 Les neuf produits NC8 sélectionnés concernent les primates, cétacés et espèces
 associées, reptiles, oiseaux de proie, perroquets et perruches, autres oiseaux,
 insectes hors abeilles et poissons d’ornement. Les codes exacts figurent dans
-`PRODUCTS` dans [constants.py](eurostat/constants.py). Le jeu HS6 utilise leurs préfixes
+`eurostat.products` dans [config.yaml](../config.yaml). Le jeu HS6 utilise leurs préfixes
 à six chiffres, avec les catégories potentiellement plus larges que cela implique.
 Il ne s’agit donc pas de tout le commerce d’animaux vivants.
 
@@ -114,8 +114,8 @@ Le package [eurostat/](eurostat/) répartit la collecte par responsabilité :
 
 | Fichier | Rôle |
 | --- | --- |
-| [constants.py](eurostat/constants.py) | Produits, flux, fréquence, périodes, URLs, chemins et seuils HTTP. |
-| [datasets.py](eurostat/datasets.py) | Définition des quatre jeux, de leurs mesures et de leurs fichiers. |
+| [constants.py](eurostat/constants.py) | Chargement des paramètres YAML, calcul des périodes et référentiel des adhésions à l’UE. |
+| [datasets.py](eurostat/datasets.py) | Construction des jeux à partir de leur configuration YAML. |
 | [http.py](eurostat/http.py) | Requêtes HTTP et délais de reprise. |
 | [reference.py](eurostat/reference.py) | Déclarants disponibles, appartenance à l’UE et unités complémentaires. |
 | [api.py](eurostat/api.py) | Requêtes Comext et conversion JSON-stat. |
@@ -125,18 +125,44 @@ Le package [eurostat/](eurostat/) répartit la collecte par responsabilité :
 | [\_\_init\_\_.py](eurostat/__init__.py) | Exposition de `run()` et `OUTPUT_DIR` pour la CLI et le wrapper Cellar. |
 | [\_\_main\_\_.py](eurostat/__main__.py) | Exécution avec `python -m ingestion.sources.eurostat`. |
 
-Les paramètres d’extraction restent définis dans `constants.py` et `datasets.py`.
-Le répertoire de sortie provient de `CONFIG.eurostat_output_dir`, chargé depuis
-`ingestion/config.yaml`. Les autres paramètres Eurostat du YAML ne pilotent pas
-encore cette collecte.
+## Paramétrer l’extraction
+
+La section `eurostat` de [config.yaml](../config.yaml) pilote la collecte.
+Elle est chargée au démarrage de chaque commande, avec le typage Pydantic existant.
+
+| Paramètre | Utilisation |
+| --- | --- |
+| `products` | Codes NC8 complets, entre guillemets pour conserver leurs zéros initiaux. |
+| `flows` | `"1"` pour les importations, `"2"` pour les exportations. |
+| `freq`, `start_year` | Fréquence mensuelle `M` et année de départ incluse ; collecte jusqu’au mois courant. |
+| `output_dir` | Répertoire des CSV, relatif à `input_sources`. |
+| `timeout_seconds`, `max_attempts`, `retryable_statuses` | Timeout par requête, nombre maximal de tentatives et statuts HTTP à retenter. |
+| `api_root`, `files_url`, `reference_url`, `bulk_root` | Accès aux données, aux archives et aux référentiels officiels. |
+| `datasets` | Jeux à collecter, dans l’ordre de leur déclaration. |
+
+Chaque entrée de `datasets` définit le code du jeu, le nombre de chiffres des
+produits (`product_digits`), les indicateurs et noms de colonnes (`measures`),
+ainsi que le nom du CSV (`filename`). Pour le HS6, les préfixes à six chiffres
+sont déduits des produits NC8 puis dédupliqués. `supplementary_units` active
+le chargement des unités officielles pour le jeu NC8 initial.
+`bulk_directory` et `bulk_prefix` identifient les archives mensuelles des jeux
+complémentaires ; leur présence sélectionne la collecte par archives.
+
+Conserver l’entrée `cn8`, utilisée comme jeu API par défaut, et des noms de fichiers
+distincts. La configuration fournie conserve le périmètre et les mesures existants.
+Les dates d’adhésion à l’UE restent un référentiel dans `constants.py`, indépendant
+des paramètres d’extraction.
+Modifier les indicateurs, noms de colonnes ou fichiers nécessite également
+d’adapter les sources et modèles dbt correspondants.
 
 ## Protection contre les échecs
 
-Les erreurs réseau temporaires et les réponses HTTP 429, 500, 502, 503 ou 504
-peuvent être retentées jusqu’à cinq tentatives. L’attente augmente entre les essais
+Avec la configuration fournie, les erreurs réseau temporaires et les réponses
+HTTP 429, 500, 502, 503 ou 504 peuvent être retentées jusqu’à cinq tentatives.
+L’attente augmente entre les essais
 (environ 1, 2, 4 puis 8 secondes), avec une petite variation aléatoire.
-Le délai `Retry-After` demandé par Eurostat est respecté. Chaque requête utilise
-un timeout de 60 secondes ; il ne s’agit pas d’une limite pour toute la collecte.
+Le délai `Retry-After` demandé par Eurostat est respecté. Le timeout configuré
+est de 60 secondes par requête ; il ne limite pas la durée totale de la collecte.
 
 Un lot vide est signalé, sans être interprété comme un commerce nul.
 Une collecte entièrement vide pour un jeu échoue. Les erreurs de lecture,
@@ -177,13 +203,6 @@ uv run dbt build --select \
   raw_eurostat_mensuel raw_eurostat_hs6_mensuel \
   raw_eurostat_enlargement_nc8 raw_eurostat_irlande_nord_nc8
 ```
-
-Les validations locales du 4 décembre 2026 ont réussi : quatre modèles raw,
-42 tests dbt et 20 tests Python. Les tests Python couvraient notamment les reprises
-HTTP, les unités, les valeurs absentes et la préservation des anciens CSV.
-Ils ont été retirés de cette PR et conservés séparément, en attendant leur reprise
-avec le socle pytest du dépôt ; ils ne sont donc pas exécutés par la CI de cette PR.
-Ces validations historiques ne prouvent pas que chaque pays transmet tous ses échanges.
 
 ## Sources officielles
 
