@@ -113,6 +113,8 @@ La destination utilise `CELLAR_BUCKET` (par défaut `extract`, en production),
 
 Le workflow `extract_pipeline` exécute les publications CITES puis Eurostat.
 
+Pour Eurostat, voir la [documentation de la collecte](ingestion/sources/eurostat.md) : jeux disponibles, paramètres, unités et fichiers produits.
+
 ### Ajouter une nouvelle source
 
 Pour ajouter une nouvelle source de données (aucune modification des workflows GitHub Actions n'est nécessaire) :
