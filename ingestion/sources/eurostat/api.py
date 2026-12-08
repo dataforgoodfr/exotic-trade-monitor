@@ -5,10 +5,9 @@ import json
 import pandas as pd
 from pyjstat import pyjstat
 
-from .constants import API_ROOT
-from .datasets import CN8, Dataset
-from .http import request_get
-from .reference import pays_dans_ue
+from ingestion.config import CONFIG, EurostatDatasetConfig
+from ingestion.sources.eurostat.http import request_get
+from ingestion.sources.eurostat.reference import pays_dans_ue
 
 
 def fetch_comext_data(
@@ -20,8 +19,10 @@ def fetch_comext_data(
     indicator: str | list[str],
     *,
     metrics: dict[str, int] | None = None,
-    dataset: Dataset = CN8,
+    dataset: EurostatDatasetConfig | None = None,
 ) -> dict:
+    if dataset is None:
+        dataset = CONFIG.eurostat.datasets["cn8"]
     params = {
         "format": "JSON",
         "lang": "FR",
@@ -32,7 +33,7 @@ def fetch_comext_data(
         "product": product,  # Même principe pour plusieurs codes NC8
         "indicators": indicator,
     }
-    url = f"{API_ROOT}/statistics/1.0/data/{dataset.code}"
+    url = f"{CONFIG.eurostat.api_root}/statistics/1.0/data/{dataset.code}"
     with request_get(url, params) as response:
         data = response.json()
         if metrics is not None:
@@ -43,9 +44,11 @@ def fetch_comext_data(
 def parse_jsonstat(
     data: dict,
     supplementary_units: dict[tuple[str, str], str | None],
-    dataset: Dataset = CN8,
+    dataset: EurostatDatasetConfig | None = None,
 ) -> pd.DataFrame:
     """Retourne une ligne par pays, partenaire, période, produit et flux."""
+    if dataset is None:
+        dataset = CONFIG.eurostat.datasets["cn8"]
     # Évite l'erreur pyjstat lorsque la réponse ne contient aucune observation.
     if not data.get("value") or 0 in data.get("size", []):
         return pd.DataFrame()

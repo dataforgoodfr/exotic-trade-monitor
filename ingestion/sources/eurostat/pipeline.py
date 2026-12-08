@@ -5,17 +5,19 @@ from time import perf_counter
 
 import pandas as pd
 
-from ingestion.config import logger
+from ingestion.config import CONFIG, EurostatDatasetConfig, logger
+from ingestion.sources.eurostat.api import fetch_comext_data, parse_jsonstat
+from ingestion.sources.eurostat.bulk import run_bulk_dataset
+from ingestion.sources.eurostat.constants import compute_periods
+from ingestion.sources.eurostat.export import export_atomic
+from ingestion.sources.eurostat.reference import (
+    available_reporters,
+    load_supplementary_units,
+    products_for,
+)
 
-from .api import fetch_comext_data, parse_jsonstat
-from .bulk import run_bulk_dataset
-from .constants import FLOWS, FREQ, TIME
-from .datasets import DATASETS, Dataset
-from .export import export_atomic
-from .reference import available_reporters, load_supplementary_units
 
-
-def run_dataset(dataset: Dataset) -> None:
+def run_dataset(dataset: EurostatDatasetConfig) -> None:
     if dataset.bulk_directory:
         run_bulk_dataset(dataset)
         return
@@ -23,11 +25,14 @@ def run_dataset(dataset: Dataset) -> None:
     # Utilisé pour ajouter la date d'extraction dans le jeu de données
     extracted_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     reporters = available_reporters(dataset)
-    products = list(dataset.products)
+    products = products_for(CONFIG.eurostat.products, dataset.product_digits)
+    periods = compute_periods(CONFIG.eurostat.freq, CONFIG.eurostat.start_year)
     indicators = list(dataset.measures)
     measure_columns = list(dataset.measures.values())
     supplementary_units = (
-        load_supplementary_units(products, TIME) if dataset.supplementary_units else {}
+        load_supplementary_units(products, periods)
+        if dataset.supplementary_units
+        else {}
     )
     logger.info(
         f"[Ingestion-Eurostat] Jeu {dataset.code} : {len(reporters)} déclarants : {', '.join(reporters)}"
@@ -35,7 +40,7 @@ def run_dataset(dataset: Dataset) -> None:
 
     # Un lot par pays/année ; produits et flux restent regroupés.
     periods_by_year: dict[str, list[str]] = {}
-    for period in TIME:
+    for period in periods:
         periods_by_year.setdefault(period[:4], []).append(period)
 
     all_data = []
@@ -43,19 +48,19 @@ def run_dataset(dataset: Dataset) -> None:
     empty_batches = 0
     response_bytes = 0
     for reporter in reporters:
-        for year, periods in periods_by_year.items():
+        for year, batch_periods in periods_by_year.items():
             logger.info(
-                f"[Ingestion-Eurostat] Récupération {dataset.code} : pays={reporter}, année={year}, périodes={len(periods)}..."
+                f"[Ingestion-Eurostat] Récupération {dataset.code} : pays={reporter}, année={year}, périodes={len(batch_periods)}..."
             )
             started_at = perf_counter()  # Durée du lot : requête et conversion
             metrics: dict[str, int] = {}
             # Toute erreur interrompt la collecte avant l'archivage et l'export.
             raw = fetch_comext_data(
                 products,
-                FLOWS,
-                periods,
+                CONFIG.eurostat.flows,
+                batch_periods,
                 reporter,
-                FREQ,
+                CONFIG.eurostat.freq,
                 indicators,
                 metrics=metrics,
                 dataset=dataset,
@@ -106,7 +111,7 @@ def run_dataset(dataset: Dataset) -> None:
         )
         logger.info(
             f"[Ingestion-Eurostat]   Périmètre demandé : {len(reporters)} pays, {len(products)} produits, "
-            f"{len(FLOWS)} flux ; périodes {min(TIME)} à {max(TIME)}"
+            f"{len(CONFIG.eurostat.flows)} flux ; périodes {min(periods)} à {max(periods)}"
         )
     else:
         raise RuntimeError(f"Aucune donnée récupérée pour {dataset.code}.")
@@ -119,5 +124,5 @@ def run() -> None:
     Les jeux se recouvrent et ne sont pas additionnables.
     Une erreur interrompt le programme et empêche la publication Cellar.
     """
-    for dataset in DATASETS:
+    for dataset in CONFIG.eurostat.datasets.values():
         run_dataset(dataset)

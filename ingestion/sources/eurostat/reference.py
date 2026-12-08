@@ -1,12 +1,17 @@
-"""Pays déclarants, adhésions à l’UE et unités complémentaires officielles."""
+"""Produits, pays déclarants, adhésions à l’UE et unités officielles."""
 
 import csv
 import xml.etree.ElementTree as ET  # nosec B405 - métadonnées Eurostat via HTTPS
 from datetime import datetime
 
-from .constants import API_ROOT, EU_MEMBERSHIP, REFERENCE_URL
-from .datasets import Dataset
-from .http import request_get
+from ingestion.config import CONFIG, EurostatDatasetConfig
+from ingestion.sources.eurostat.constants import EU_MEMBERSHIP
+from ingestion.sources.eurostat.http import request_get
+
+
+def products_for(products: list[str], product_digits: int) -> list[str]:
+    """Déduit les préfixes produits, sans doublons et dans l’ordre d’origine."""
+    return list(dict.fromkeys(product[:product_digits] for product in products))
 
 
 def pays_dans_ue(reporter: str, period: str) -> bool | None:
@@ -22,9 +27,9 @@ def pays_dans_ue(reporter: str, period: str) -> bool | None:
     return member_at_start if member_at_start == member_at_end else None
 
 
-def available_reporters(dataset: Dataset) -> list[str]:
+def available_reporters(dataset: EurostatDatasetConfig) -> list[str]:
     """Découvre les pays/territoires déclarants, sans agrégats UE/zone euro."""
-    url = f"{API_ROOT}/sdmx/2.1/contentconstraint/ESTAT/{dataset.code}"
+    url = f"{CONFIG.eurostat.api_root}/sdmx/2.1/contentconstraint/ESTAT/{dataset.code}"
     with request_get(url) as response:
         # Source HTTPS fixe ; ElementTree ne résout pas les entités externes.
         root = ET.fromstring(response.content)  # nosec B314
@@ -49,7 +54,7 @@ def load_supplementary_units(
     references = []
     for path in ["CLASSIFICATIONS/ENGLISH/CN.txt", "RELATIONS/CN8-SUPPL_UNIT.txt"]:
         rows = {}
-        with request_get(REFERENCE_URL + path) as response:
+        with request_get(CONFIG.eurostat.reference_url + path) as response:
             # Les fichiers officiels sont tabulés, sans en-tête, encodés en Latin-1.
             records = list(
                 csv.reader(

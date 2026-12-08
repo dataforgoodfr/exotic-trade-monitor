@@ -64,7 +64,7 @@ class EurostatDatasetConfig(BaseModel):
 class EurostatConfig(BaseModel):
     """Paramètres de collecte Eurostat chargés depuis config.yaml."""
 
-    # TODO: valider les codes NC8, les flux, les bornes et les fichiers distincts.
+    # TODO: valider les codes NC8, les flux et les bornes.
     # TODO: vérifier la compatibilité de la fréquence avec les archives mensuelles.
     api_root: str
     files_url: str
@@ -78,7 +78,18 @@ class EurostatConfig(BaseModel):
     timeout_seconds: float
     max_attempts: int
     retryable_statuses: list[int]
-    datasets: dict[str, EurostatDatasetConfig]
+    datasets: dict[str, EurostatDatasetConfig] = Field(min_length=1)
+
+    @field_validator("datasets", mode="after")
+    @classmethod
+    def _validate_dataset_filenames(
+        _cls, value: dict[str, EurostatDatasetConfig]
+    ) -> dict[str, EurostatDatasetConfig]:
+        """Empêche un jeu de remplacer le fichier d’un autre jeu."""
+        filenames = [dataset.filename for dataset in value.values()]
+        if len(filenames) != len(set(filenames)):
+            raise ValueError("Chaque jeu Eurostat doit avoir un filename distinct.")
+        return value
 
 
 class CellarConfig(BaseModel):

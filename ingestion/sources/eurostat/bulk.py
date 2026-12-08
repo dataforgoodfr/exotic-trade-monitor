@@ -9,16 +9,16 @@ from tempfile import TemporaryDirectory
 import pandas as pd
 import py7zr
 
-from ingestion.config import logger
+from ingestion.config import CONFIG, EurostatDatasetConfig, logger
+from ingestion.sources.eurostat.constants import compute_periods
+from ingestion.sources.eurostat.export import export_atomic
+from ingestion.sources.eurostat.http import request_get
+from ingestion.sources.eurostat.reference import products_for
 
-from .constants import BULK_ROOT, FILES_URL, FLOWS, TIME
-from .datasets import Dataset
-from .export import export_atomic
-from .http import request_get
 
-
-def read_bulk_nc8(content: bytes, dataset: Dataset) -> pd.DataFrame:
+def read_bulk_nc8(content: bytes, dataset: EurostatDatasetConfig) -> pd.DataFrame:
     """Ne conserve que les vrais codes NC8 ciblés, jamais les codes HS6 suffixés XX."""
+    products = products_for(CONFIG.eurostat.products, dataset.product_digits)
     with TemporaryDirectory() as directory:
         with py7zr.SevenZipFile(BytesIO(content)) as archive:
             names = archive.getnames()
@@ -32,7 +32,8 @@ def read_bulk_nc8(content: bytes, dataset: Dataset) -> pd.DataFrame:
             Path(directory) / names[0], dtype=str, chunksize=100_000
         ):
             chunk = chunk.loc[
-                chunk["PRODUCT_NC"].isin(dataset.products) & chunk["FLOW"].isin(FLOWS)
+                chunk["PRODUCT_NC"].isin(products)
+                & chunk["FLOW"].isin(CONFIG.eurostat.flows)
             ].copy()
             chunks.append(chunk)
     df = pd.concat(chunks, ignore_index=True)
@@ -53,20 +54,22 @@ def read_bulk_nc8(content: bytes, dataset: Dataset) -> pd.DataFrame:
     for column in dataset.measures.values():
         df[column] = pd.to_numeric(df[column], errors="raise")
     # NO_SU : aucun comptage d'individus, même si le fichier contient un zéro.
-    # TODO: gérer l’absence de quantité complémentaire si les mesures sont modifiées.
-    df.loc[df["unite_complementaire"].eq("NO_SU"), "quantite_complementaire"] = pd.NA
+    supplementary_quantity = dataset.measures.get("QUANTITY_SUPPL_UNIT")
+    if supplementary_quantity is not None:
+        df.loc[df["unite_complementaire"].eq("NO_SU"), supplementary_quantity] = pd.NA
     return df.dropna(subset=list(dataset.measures.values()), how="all")
 
 
-def run_bulk_dataset(dataset: Dataset) -> None:
+def run_bulk_dataset(dataset: EurostatDatasetConfig) -> None:
     """Collecte les archives NC8 des périodes demandées et exporte un CSV atomique.
 
-    Les archives sont filtrées selon TIME, puis leurs lignes selon les produits
-    et flux configurés. Une absence d'archives ou de données lève RuntimeError.
+    Les archives sont filtrées selon les périodes configurées, puis leurs lignes
+    selon les produits et flux configurés. Une absence d'archives ou de données
+    lève RuntimeError.
     Toute erreur avant l'export préserve le CSV précédent de ce jeu.
     """
-    directory = BULK_ROOT + dataset.bulk_directory
-    with request_get(FILES_URL, {"dir": directory}) as response:
+    directory = CONFIG.eurostat.bulk_root + dataset.bulk_directory
+    with request_get(CONFIG.eurostat.files_url, {"dir": directory}) as response:
         months = sorted(
             set(
                 re.findall(
@@ -74,7 +77,10 @@ def run_bulk_dataset(dataset: Dataset) -> None:
                 )
             )
         )
-    periods = {period.replace("-", "") for period in TIME}
+    periods = {
+        period.replace("-", "")
+        for period in compute_periods(CONFIG.eurostat.freq, CONFIG.eurostat.start_year)
+    }
     months = [month for month in months if month in periods]
     if not months:
         raise RuntimeError(f"Aucune archive mensuelle disponible pour {dataset.code}.")
@@ -82,7 +88,7 @@ def run_bulk_dataset(dataset: Dataset) -> None:
     extracted_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     for month in months:
         filename = f"{directory}/{dataset.bulk_prefix}{month}.7z"
-        with request_get(FILES_URL, {"file": filename}) as response:
+        with request_get(CONFIG.eurostat.files_url, {"file": filename}) as response:
             df = read_bulk_nc8(response.content, dataset)
         logger.info(
             f"[Ingestion-Eurostat] {dataset.code} {month} : {len(df)} lignes NC8"

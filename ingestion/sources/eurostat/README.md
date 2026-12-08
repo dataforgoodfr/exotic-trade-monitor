@@ -49,7 +49,7 @@ Les partenaires géographiques regroupés restent présents : ne pas les additio
 Les neuf produits NC8 sélectionnés concernent les primates, cétacés et espèces
 associées, reptiles, oiseaux de proie, perroquets et perruches, autres oiseaux,
 insectes hors abeilles et poissons d’ornement. Les codes exacts figurent dans
-`eurostat.products` dans [config.yaml](../config.yaml). Le jeu HS6 utilise leurs préfixes
+`eurostat.products` dans [config.yaml](../../config.yaml). Le jeu HS6 utilise leurs préfixes
 à six chiffres, avec les catégories potentiellement plus larges que cela implique.
 Il ne s’agit donc pas de tout le commerce d’animaux vivants.
 
@@ -92,6 +92,8 @@ est présenté sous l’alias `p/st` ; les autres unités sont conservées.
 
 `NO_SU` signifie « sans unité complémentaire ». Cela ne signifie pas zéro animal.
 Dans les archives, la quantité complémentaire est alors laissée vide.
+Ce traitement utilise le nom de colonne défini dans `measures`. Si cette mesure
+n’est pas sélectionnée, aucune colonne de quantité complémentaire n’est ajoutée.
 Une unité inconnue reste également vide, sans supposer qu’il s’agit d’individus.
 Les autres zéros renseignés sont conservés ; une valeur absente reste absente.
 
@@ -110,24 +112,29 @@ Les autres zéros renseignés sont conservés ; une valeur absente reste absente
 
 ## Organisation du code
 
-Le package [eurostat/](eurostat/) répartit la collecte par responsabilité :
+Le package `ingestion.sources.eurostat` répartit la collecte par responsabilité :
 
 | Fichier | Rôle |
 | --- | --- |
-| [constants.py](eurostat/constants.py) | Chargement des paramètres YAML, calcul des périodes et référentiel des adhésions à l’UE. |
-| [datasets.py](eurostat/datasets.py) | Construction des jeux à partir de leur configuration YAML. |
-| [http.py](eurostat/http.py) | Requêtes HTTP et délais de reprise. |
-| [reference.py](eurostat/reference.py) | Déclarants disponibles, appartenance à l’UE et unités complémentaires. |
-| [api.py](eurostat/api.py) | Requêtes Comext et conversion JSON-stat. |
-| [bulk.py](eurostat/bulk.py) | Lecture des archives 7z et collecte mensuelle NC8. |
-| [export.py](eurostat/export.py) | Archivage local et remplacement atomique des CSV. |
-| [pipeline.py](eurostat/pipeline.py) | Enchaînement des jeux et orchestration des lots API. |
-| [\_\_init\_\_.py](eurostat/__init__.py) | Exposition de `run()` et `OUTPUT_DIR` pour la CLI et le wrapper Cellar. |
-| [\_\_main\_\_.py](eurostat/__main__.py) | Exécution avec `python -m ingestion.sources.eurostat`. |
+| [constants.py](constants.py) | Calcul des périodes et référentiel des adhésions à l’UE. |
+| [http.py](http.py) | Requêtes HTTP et délais de reprise. |
+| [reference.py](reference.py) | Préfixes produits, déclarants disponibles, appartenance à l’UE et unités complémentaires. |
+| [api.py](api.py) | Requêtes Comext et conversion JSON-stat. |
+| [bulk.py](bulk.py) | Lecture des archives 7z et collecte mensuelle NC8. |
+| [export.py](export.py) | Archivage local et remplacement atomique des CSV. |
+| [pipeline.py](pipeline.py) | Enchaînement des jeux et orchestration des lots API. |
+| [\_\_init\_\_.py](__init__.py) | Exposition de `run()` pour la CLI et le wrapper Cellar. |
+| [\_\_main\_\_.py](__main__.py) | Exécution avec `python -m ingestion.sources.eurostat`. |
+
+Les jeux utilisent directement `EurostatDatasetConfig` dans
+[config.py](../../config.py). La fonction `products_for(products, product_digits)`
+dans [reference.py](reference.py) déduit leurs préfixes produits et les déduplique
+en conservant leur ordre. Elle est utilisée par les collectes API et archives,
+sans recopier la configuration dans une seconde représentation.
 
 ## Paramétrer l’extraction
 
-La section `eurostat` de [config.yaml](../config.yaml) pilote la collecte.
+La section `eurostat` de [config.yaml](../../config.yaml) pilote la collecte.
 Elle est chargée au démarrage de chaque commande, avec le typage Pydantic existant.
 
 | Paramètre | Utilisation |
@@ -148,8 +155,10 @@ le chargement des unités officielles pour le jeu NC8 initial.
 `bulk_directory` et `bulk_prefix` identifient les archives mensuelles des jeux
 complémentaires ; leur présence sélectionne la collecte par archives.
 
-Conserver l’entrée `cn8`, utilisée comme jeu API par défaut, et des noms de fichiers
-distincts. La configuration fournie conserve le périmètre et les mesures existants.
+La configuration refuse une liste de jeux vide et des noms de fichiers identiques
+entre jeux, avant toute collecte ou publication. Conserver l’entrée `cn8`, utilisée
+comme jeu API par défaut. La configuration fournie conserve le périmètre et les
+mesures existants.
 Les dates d’adhésion à l’UE restent un référentiel dans `constants.py`, indépendant
 des paramètres d’extraction.
 Modifier les indicateurs, noms de colonnes ou fichiers nécessite également

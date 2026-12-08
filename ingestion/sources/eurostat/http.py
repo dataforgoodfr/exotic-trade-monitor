@@ -7,9 +7,7 @@ from time import sleep
 
 import requests
 
-from ingestion.config import logger
-
-from .constants import MAX_ATTEMPTS, RETRYABLE_STATUSES, TIMEOUT_SECONDS
+from ingestion.config import CONFIG, logger
 
 
 def retry_delay(attempt: int, response: requests.Response | None) -> float:
@@ -35,10 +33,12 @@ def request_get(url: str, params: dict | None = None) -> requests.Response:
 
     L'appelant ferme la réponse réussie avec un bloc with.
     """
-    for attempt in range(1, MAX_ATTEMPTS + 1):
+    for attempt in range(1, CONFIG.eurostat.max_attempts + 1):
         response = None
         try:
-            response = requests.get(url, params=params, timeout=TIMEOUT_SECONDS)
+            response = requests.get(
+                url, params=params, timeout=CONFIG.eurostat.timeout_seconds
+            )
             response.raise_for_status()
             return response
         except (
@@ -51,10 +51,11 @@ def request_get(url: str, params: dict | None = None) -> requests.Response:
             if response is not None:
                 response.close()
             if isinstance(error, requests.HTTPError) and (
-                response is None or response.status_code not in RETRYABLE_STATUSES
+                response is None
+                or response.status_code not in CONFIG.eurostat.retryable_statuses
             ):
                 raise
-            if attempt == MAX_ATTEMPTS:
+            if attempt == CONFIG.eurostat.max_attempts:
                 raise
             logger.warning(
                 "[Ingestion-Eurostat] Eurostat url=%s paramètres=%s : tentative %s/%s échouée (%s), "
@@ -62,7 +63,7 @@ def request_get(url: str, params: dict | None = None) -> requests.Response:
                 url,
                 params,
                 attempt,
-                MAX_ATTEMPTS,
+                CONFIG.eurostat.max_attempts,
                 error,
                 delay,
             )

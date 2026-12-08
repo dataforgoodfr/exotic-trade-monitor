@@ -1,6 +1,5 @@
 """Collecte Eurostat, accessible par la CLI et le wrapper Cellar."""
 
-from .constants import OUTPUT_DIR
-from .pipeline import run
+from ingestion.sources.eurostat.pipeline import run
 
-__all__ = ["OUTPUT_DIR", "run"]
+__all__ = ["run"]

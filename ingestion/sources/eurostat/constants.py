@@ -1,8 +1,6 @@
-"""Paramètres de collecte, périodes et référentiel des adhésions à l’UE."""
+"""Calcul des périodes et référentiel des adhésions à l’UE."""
 
 from datetime import datetime
-
-from ingestion.config import CONFIG
 
 
 def compute_years(nb_years: int) -> list[str]:
@@ -57,22 +55,12 @@ EU_MEMBERSHIP = {
     "SE": ("1995-01", None),  # Suède
     "GB": ("1973-01", "2020-01"),  # Royaume-Uni
 }
-# Valeurs chargées au démarrage depuis ingestion/config.yaml.
-PRODUCTS = CONFIG.eurostat.products
-FLOWS = CONFIG.eurostat.flows
-FREQ = CONFIG.eurostat.freq
-START_YEAR = CONFIG.eurostat.start_year
-if FREQ == "A":
-    TIME = compute_years(datetime.now().year - START_YEAR + 1)
-elif FREQ == "M":
-    TIME = compute_months(START_YEAR)
 
-OUTPUT_DIR = CONFIG.eurostat_output_dir
-ARCHIVE_DIR = OUTPUT_DIR.parent / "archive"
-API_ROOT = CONFIG.eurostat.api_root
-REFERENCE_URL = CONFIG.eurostat.reference_url
-FILES_URL = CONFIG.eurostat.files_url
-BULK_ROOT = CONFIG.eurostat.bulk_root
-MAX_ATTEMPTS = CONFIG.eurostat.max_attempts
-RETRYABLE_STATUSES = set(CONFIG.eurostat.retryable_statuses)
-TIMEOUT_SECONDS = CONFIG.eurostat.timeout_seconds
+
+def compute_periods(freq: str, start_year: int) -> list[str]:
+    """Calcule les périodes demandées jusqu’à l’année ou au mois courant."""
+    if freq == "A":
+        return compute_years(datetime.now().year - start_year + 1)
+    if freq == "M":
+        return compute_months(start_year)
+    raise ValueError(f"Fréquence Eurostat non prise en charge : {freq}")
