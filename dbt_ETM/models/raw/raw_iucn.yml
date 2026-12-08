@@ -22,7 +22,11 @@ models:
       - name: assessment_scopes
         description: "Portée géographique de l'évaluation au format JSON (ex. Global)."
       - name: categorie_uicn
-        description: "Code catégorie Liste Rouge IUCN (LC, NT, VU, EN, CR, EW, EX, DD, NE)."
+        description: "Code catégorie Liste Rouge IUCN (codes actuels et historiques, nullable)."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['LC', 'NT', 'VU', 'EN', 'CR', 'EW', 'EX', 'DD', 'RE', 'NA', 'LR/lc', 'LR/nt', 'LR/cd']
       - name: possibly_extinct
         description: "Indique si le taxon est potentiellement éteint."
       - name: possibly_extinct_in_the_wild
