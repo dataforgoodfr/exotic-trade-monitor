@@ -5,6 +5,8 @@ from time import perf_counter
 
 import pandas as pd
 
+from ingestion.config import logger
+
 from .api import fetch_comext_data, parse_jsonstat
 from .bulk import run_bulk_dataset
 from .constants import FLOWS, FREQ, TIME
@@ -27,7 +29,9 @@ def run_dataset(dataset: Dataset) -> None:
     supplementary_units = (
         load_supplementary_units(products, TIME) if dataset.supplementary_units else {}
     )
-    print(f"Jeu {dataset.code} : {len(reporters)} déclarants : {', '.join(reporters)}")
+    logger.info(
+        f"[Ingestion-Eurostat] Jeu {dataset.code} : {len(reporters)} déclarants : {', '.join(reporters)}"
+    )
 
     # Un lot par pays/année ; produits et flux restent regroupés.
     periods_by_year: dict[str, list[str]] = {}
@@ -40,8 +44,8 @@ def run_dataset(dataset: Dataset) -> None:
     response_bytes = 0
     for reporter in reporters:
         for year, periods in periods_by_year.items():
-            print(
-                f"Récupération {dataset.code} : pays={reporter}, année={year}, périodes={len(periods)}..."
+            logger.info(
+                f"[Ingestion-Eurostat] Récupération {dataset.code} : pays={reporter}, année={year}, périodes={len(periods)}..."
             )
             started_at = perf_counter()  # Durée du lot : requête et conversion
             metrics: dict[str, int] = {}
@@ -59,15 +63,17 @@ def run_dataset(dataset: Dataset) -> None:
             df = parse_jsonstat(raw, supplementary_units, dataset)
             batch_count += 1
             response_bytes += metrics["response_bytes"]
-            print(
-                f"Lot {reporter}/{year} : {perf_counter() - started_at:.2f} s | "
+            logger.info(
+                f"[Ingestion-Eurostat] Lot {reporter}/{year} : {perf_counter() - started_at:.2f} s | "
                 f"JSON décompressé={metrics['response_bytes'] / 1024:.1f} Kio | "
                 f"{len(df)} lignes après pivot | "
                 f"{int(df[measure_columns].count().sum()) if not df.empty else 0} mesures renseignées"
             )
             if df.empty:
                 empty_batches += 1
-                print(f"Aucune valeur renseignée : pays={reporter}, année={year}.")
+                logger.info(
+                    f"[Ingestion-Eurostat] Aucune valeur renseignée : pays={reporter}, année={year}."
+                )
                 continue
             df["reporter_query"] = reporter  # Code pays conservé avec le libellé
             all_data.append(df)
@@ -82,16 +88,24 @@ def run_dataset(dataset: Dataset) -> None:
         final_df["extracted_at"] = extracted_at
 
         output_file = export_atomic(final_df, dataset.filename)
-        print(f"✅ Export terminé : {output_file.name}")
+        logger.info(f"[Ingestion-Eurostat] ✅ Export terminé : {output_file.name}")
         # Résumé affiché uniquement après une écriture réussie.
-        print(f"  Fichier : {output_file}")
-        print(f"  Taille CSV : {output_file.stat().st_size / 1024:.1f} Kio")
-        print(f"  Durée totale : {perf_counter() - run_started_at:.2f} s")
-        print(f"  Lignes exportées : {len(final_df)}")
-        print(f"  Lots traités : {batch_count}, dont {empty_batches} vides")
-        print(f"  JSON décompressé reçu au total : {response_bytes / 1024:.1f} Kio")
-        print(
-            f"  Périmètre demandé : {len(reporters)} pays, {len(products)} produits, "
+        logger.info(f"[Ingestion-Eurostat]   Fichier : {output_file}")
+        logger.info(
+            f"[Ingestion-Eurostat]   Taille CSV : {output_file.stat().st_size / 1024:.1f} Kio"
+        )
+        logger.info(
+            f"[Ingestion-Eurostat]   Durée totale : {perf_counter() - run_started_at:.2f} s"
+        )
+        logger.info(f"[Ingestion-Eurostat]   Lignes exportées : {len(final_df)}")
+        logger.info(
+            f"[Ingestion-Eurostat]   Lots traités : {batch_count}, dont {empty_batches} vides"
+        )
+        logger.info(
+            f"[Ingestion-Eurostat]   JSON décompressé reçu au total : {response_bytes / 1024:.1f} Kio"
+        )
+        logger.info(
+            f"[Ingestion-Eurostat]   Périmètre demandé : {len(reporters)} pays, {len(products)} produits, "
             f"{len(FLOWS)} flux ; périodes {min(TIME)} à {max(TIME)}"
         )
     else:

@@ -9,6 +9,8 @@ from tempfile import TemporaryDirectory
 import pandas as pd
 import py7zr
 
+from ingestion.config import logger
+
 from .constants import BULK_ROOT, FILES_URL, FLOWS, TIME
 from .datasets import Dataset
 from .export import export_atomic
@@ -82,11 +84,15 @@ def run_bulk_dataset(dataset: Dataset) -> None:
         filename = f"{directory}/{dataset.bulk_prefix}{month}.7z"
         with request_get(FILES_URL, {"file": filename}) as response:
             df = read_bulk_nc8(response.content, dataset)
-        print(f"{dataset.code} {month} : {len(df)} lignes NC8", flush=True)
+        logger.info(
+            f"[Ingestion-Eurostat] {dataset.code} {month} : {len(df)} lignes NC8"
+        )
         frames.append(df)
     final = pd.concat(frames, ignore_index=True)
     if final.empty:
         raise RuntimeError(f"Aucune donnée NC8 récupérée pour {dataset.code}.")
     final["extracted_at"] = extracted_at
     export_atomic(final, dataset.filename)
-    print(f"{dataset.code} : {len(final)} lignes exportées dans {dataset.filename}")
+    logger.info(
+        f"[Ingestion-Eurostat] {dataset.code} : {len(final)} lignes exportées dans {dataset.filename}"
+    )

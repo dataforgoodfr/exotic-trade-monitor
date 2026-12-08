@@ -1,6 +1,5 @@
 """Requêtes HTTP avec reprises bornées et respect de Retry-After."""
 
-import logging
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from random import uniform
@@ -8,9 +7,9 @@ from time import sleep
 
 import requests
 
-from .constants import MAX_ATTEMPTS, RETRYABLE_STATUSES, TIMEOUT_SECONDS
+from ingestion.config import logger
 
-logger = logging.getLogger(__name__)
+from .constants import MAX_ATTEMPTS, RETRYABLE_STATUSES, TIMEOUT_SECONDS
 
 
 def retry_delay(attempt: int, response: requests.Response | None) -> float:
@@ -58,7 +57,7 @@ def request_get(url: str, params: dict | None = None) -> requests.Response:
             if attempt == MAX_ATTEMPTS:
                 raise
             logger.warning(
-                "Eurostat url=%s paramètres=%s : tentative %s/%s échouée (%s), "
+                "[Ingestion-Eurostat] Eurostat url=%s paramètres=%s : tentative %s/%s échouée (%s), "
                 "nouvel essai dans %.1f s",
                 url,
                 params,
