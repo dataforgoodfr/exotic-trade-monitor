@@ -9,11 +9,19 @@ cellar: # stockage S3 Clever Cloud (ingestion/storage.py)
 
 iucn:
   base_url: https://api.iucnredlist.org/api/v4
-  output_file: iucn_species.csv
+  kingdom_endpoint: taxa/kingdom/{kingdom}
+  kingdom: animalia
+  latest_only: true
   output_dir: iucn/last_version
-  max_concurrency: 3 # requêtes simultanées max
-  min_interval: 0.85 # secondes entre requêtes (~70 req/min, sous la limite 429)
+  output_file: iucn_species.csv
   batch_size: 50 # taille des lots de sauvegarde incrémentale
+  max_concurrency: 2 # requêtes simultanées max
+  base_interval: 2.1 # secondes entre requêtes (burst initial)
+  steady_interval: 6.1 # secondes entre requêtes (~9,8 req/min après burst)
+  max_error_attempts: 4
+  max_rate_limit_hits: 25
+  request_timeout: 30.0
+  default_retry_delay: 60
 
 cites: # load_source/cites.py
   url_archive: https://trade.cites.org/fr/cites_trade/download_db
