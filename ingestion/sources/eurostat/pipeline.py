@@ -1,0 +1,109 @@
+"""Orchestration des collectes API et archives, puis export par jeu."""
+
+from datetime import datetime
+from time import perf_counter
+
+import pandas as pd
+
+from .api import fetch_comext_data, parse_jsonstat
+from .bulk import run_bulk_dataset
+from .constants import FLOWS, FREQ, TIME
+from .datasets import DATASETS, Dataset
+from .export import export_atomic
+from .reference import available_reporters, load_supplementary_units
+
+
+def run_dataset(dataset: Dataset) -> None:
+    if dataset.bulk_directory:
+        run_bulk_dataset(dataset)
+        return
+    run_started_at = perf_counter()  # Durée totale, archivage et export inclus
+    # Utilisé pour ajouter la date d'extraction dans le jeu de données
+    extracted_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    reporters = available_reporters(dataset)
+    products = list(dataset.products)
+    indicators = list(dataset.measures)
+    measure_columns = list(dataset.measures.values())
+    supplementary_units = (
+        load_supplementary_units(products, TIME) if dataset.supplementary_units else {}
+    )
+    print(f"Jeu {dataset.code} : {len(reporters)} déclarants : {', '.join(reporters)}")
+
+    # Un lot par pays/année ; produits et flux restent regroupés.
+    periods_by_year: dict[str, list[str]] = {}
+    for period in TIME:
+        periods_by_year.setdefault(period[:4], []).append(period)
+
+    all_data = []
+    batch_count = 0
+    empty_batches = 0
+    response_bytes = 0
+    for reporter in reporters:
+        for year, periods in periods_by_year.items():
+            print(
+                f"Récupération {dataset.code} : pays={reporter}, année={year}, périodes={len(periods)}..."
+            )
+            started_at = perf_counter()  # Durée du lot : requête et conversion
+            metrics: dict[str, int] = {}
+            # Toute erreur interrompt la collecte avant l'archivage et l'export.
+            raw = fetch_comext_data(
+                products,
+                FLOWS,
+                periods,
+                reporter,
+                FREQ,
+                indicators,
+                metrics=metrics,
+                dataset=dataset,
+            )
+            df = parse_jsonstat(raw, supplementary_units, dataset)
+            batch_count += 1
+            response_bytes += metrics["response_bytes"]
+            print(
+                f"Lot {reporter}/{year} : {perf_counter() - started_at:.2f} s | "
+                f"JSON décompressé={metrics['response_bytes'] / 1024:.1f} Kio | "
+                f"{len(df)} lignes après pivot | "
+                f"{int(df[measure_columns].count().sum()) if not df.empty else 0} mesures renseignées"
+            )
+            if df.empty:
+                empty_batches += 1
+                print(f"Aucune valeur renseignée : pays={reporter}, année={year}.")
+                continue
+            df["reporter_query"] = reporter  # Code pays conservé avec le libellé
+            all_data.append(df)
+
+    # ---------------------------------------------------------
+    # CONSOLIDATION ET EXPORT
+    # ---------------------------------------------------------
+
+    if all_data:
+        final_df = pd.concat(all_data, ignore_index=True)
+        # Ajouter une colonne avec la date d'extraction dans le jeu de données (heure locale pas de l'API)
+        final_df["extracted_at"] = extracted_at
+
+        output_file = export_atomic(final_df, dataset.filename)
+        print(f"✅ Export terminé : {output_file.name}")
+        # Résumé affiché uniquement après une écriture réussie.
+        print(f"  Fichier : {output_file}")
+        print(f"  Taille CSV : {output_file.stat().st_size / 1024:.1f} Kio")
+        print(f"  Durée totale : {perf_counter() - run_started_at:.2f} s")
+        print(f"  Lignes exportées : {len(final_df)}")
+        print(f"  Lots traités : {batch_count}, dont {empty_batches} vides")
+        print(f"  JSON décompressé reçu au total : {response_bytes / 1024:.1f} Kio")
+        print(
+            f"  Périmètre demandé : {len(reporters)} pays, {len(products)} produits, "
+            f"{len(FLOWS)} flux ; périodes {min(TIME)} à {max(TIME)}"
+        )
+    else:
+        raise RuntimeError(f"Aucune donnée récupérée pour {dataset.code}.")
+
+
+def run() -> None:
+    """Extrait tous les pays de chaque jeu dans son CSV, atomique par fichier.
+
+    Le HS6 commun permet les comparaisons ; le NC8 disponible apporte le détail.
+    Les jeux se recouvrent et ne sont pas additionnables.
+    Une erreur interrompt le programme et empêche la publication Cellar.
+    """
+    for dataset in DATASETS:
+        run_dataset(dataset)

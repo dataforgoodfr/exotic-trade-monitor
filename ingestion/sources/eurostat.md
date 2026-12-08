@@ -1,6 +1,6 @@
 # Eurostat : données collectées et utilisation
 
-Le script `eurostat.py` collecte des données de commerce d’animaux vivants :
+Le module `ingestion.sources.eurostat` collecte des données de commerce d’animaux vivants :
 valeur des échanges, masse et, lorsque disponible, nombre d’individus.
 Il couvre les importations et les exportations depuis janvier 2013.
 Les derniers mois disponibles varient selon les pays.
@@ -49,7 +49,7 @@ Les partenaires géographiques regroupés restent présents : ne pas les additio
 Les neuf produits NC8 sélectionnés concernent les primates, cétacés et espèces
 associées, reptiles, oiseaux de proie, perroquets et perruches, autres oiseaux,
 insectes hors abeilles et poissons d’ornement. Les codes exacts figurent dans
-`PRODUCTS` dans [le script](eurostat.py). Le jeu HS6 utilise leurs préfixes
+`PRODUCTS` dans [constants.py](eurostat/constants.py). Le jeu HS6 utilise leurs préfixes
 à six chiffres, avec les catégories potentiellement plus larges que cela implique.
 Il ne s’agit donc pas de tout le commerce d’animaux vivants.
 
@@ -108,6 +108,28 @@ Les autres zéros renseignés sont conservés ; une valeur absente reste absente
 - Les données restent séparées par source, avec un modèle raw et des tests dbt
   pour chaque fichier.
 
+## Organisation du code
+
+Le package [eurostat/](eurostat/) répartit la collecte par responsabilité :
+
+| Fichier | Rôle |
+| --- | --- |
+| [constants.py](eurostat/constants.py) | Produits, flux, fréquence, périodes, URLs, chemins et seuils HTTP. |
+| [datasets.py](eurostat/datasets.py) | Définition des quatre jeux, de leurs mesures et de leurs fichiers. |
+| [http.py](eurostat/http.py) | Requêtes HTTP et délais de reprise. |
+| [reference.py](eurostat/reference.py) | Déclarants disponibles, appartenance à l’UE et unités complémentaires. |
+| [api.py](eurostat/api.py) | Requêtes Comext et conversion JSON-stat. |
+| [bulk.py](eurostat/bulk.py) | Lecture des archives 7z et collecte mensuelle NC8. |
+| [export.py](eurostat/export.py) | Archivage local et remplacement atomique des CSV. |
+| [pipeline.py](eurostat/pipeline.py) | Enchaînement des jeux et orchestration des lots API. |
+| [\_\_init\_\_.py](eurostat/__init__.py) | Exposition de `run()` et `OUTPUT_DIR` pour la CLI et le wrapper Cellar. |
+| [\_\_main\_\_.py](eurostat/__main__.py) | Exécution avec `python -m ingestion.sources.eurostat`. |
+
+Les paramètres d’extraction restent définis dans `constants.py` et `datasets.py`.
+Le répertoire de sortie provient de `CONFIG.eurostat_output_dir`, chargé depuis
+`ingestion/config.yaml`. Les autres paramètres Eurostat du YAML ne pilotent pas
+encore cette collecte.
+
 ## Protection contre les échecs
 
 Les erreurs réseau temporaires et les réponses HTTP 429, 500, 502, 503 ou 504
@@ -142,6 +164,12 @@ Depuis la racine du dépôt, collecter les quatre fichiers :
 uv run ingest eurostat
 ```
 
+L’exécution directe du module lance la même collecte :
+
+```bash
+uv run python -m ingestion.sources.eurostat
+```
+
 Depuis `dbt_ETM`, construire et tester les quatre raw :
 
 ```bash
@@ -151,9 +179,11 @@ uv run dbt build --select \
 ```
 
 Les validations locales du 4 décembre 2026 ont réussi : quatre modèles raw,
-42 tests dbt et 20 tests Python. Elles vérifient notamment formats des codes,
-unicité, unités, gestion des valeurs absentes et préservation des anciens fichiers.
-Elles ne prouvent pas que chaque pays transmet tous ses échanges.
+42 tests dbt et 20 tests Python. Les tests Python couvraient notamment les reprises
+HTTP, les unités, les valeurs absentes et la préservation des anciens CSV.
+Ils ont été retirés de cette PR et conservés séparément, en attendant leur reprise
+avec le socle pytest du dépôt ; ils ne sont donc pas exécutés par la CI de cette PR.
+Ces validations historiques ne prouvent pas que chaque pays transmet tous ses échanges.
 
 ## Sources officielles
 
