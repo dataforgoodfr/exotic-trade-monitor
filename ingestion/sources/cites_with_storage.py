@@ -4,20 +4,21 @@ import logging
 import shutil
 import sys
 import zipfile
+from pathlib import Path
 
 import requests
 
-from ingestion import INPUT_SOURCES_DIR
+from ingestion.config import CONFIG, logger
 from ingestion.storage import upload_folder, upload_json
 
-URL_ARCHIVE = "https://trade.cites.org/fr/cites_trade/download_db"
-OUTPUT_DIR = INPUT_SOURCES_DIR / "CITES" / "last_version"
-OUTPUT_DIR_TEMP = INPUT_SOURCES_DIR / "CITES" / "temp"
+# ---------------------------------------------------------
+# PARAMÈTRES (ingestion/config.yaml, instance partagée de config.py)
+# ---------------------------------------------------------
+OUTPUT_DIR: Path = CONFIG.cites_output_dir
+OUTPUT_DIR_TEMP: Path = OUTPUT_DIR.parent / "temp"
 
 LOAD_DATE = datetime.date.today().isoformat()
 # TO DO  MAX_ARCHIVE_VERSIONS = 5  # nombre de versions conservées sur Cellar
-
-logger = logging.getLogger(__name__)
 
 
 def restore_and_exit(message: str) -> None:
@@ -30,7 +31,7 @@ def restore_and_exit(message: str) -> None:
 
 
 def run() -> None:
-    logger.info("Loading CITES trades files...")
+    logger.info("Loading CITES trades files from %s...", CONFIG.cites.url_archive)
     OUTPUT_DIR.parent.mkdir(parents=True, exist_ok=True)
 
     # Déplace le fichier temporairement
@@ -41,7 +42,7 @@ def run() -> None:
 
     # Téléchargement
     try:
-        response = requests.get(URL_ARCHIVE, timeout=120)
+        response = requests.get(CONFIG.cites.url_archive, timeout=120)
         response.raise_for_status()
     except requests.exceptions.RequestException as e:
         restore_and_exit(f"❌ Erreur lors du téléchargement : {e}")
@@ -67,8 +68,8 @@ def run() -> None:
     # {previous_load_date} : date de son téléchargement ou à la date actuelle si l'ancienne date a été perdue/corrompue
 
     # Publie la nouvelle version sur Cellar et met à jour la data dans metadata.json
-    upload_folder(OUTPUT_DIR, "CITES/last_version")
-    upload_json({"load_date": LOAD_DATE}, "CITES/metadata.json")
+    upload_folder(OUTPUT_DIR, "cites/last_version")
+    upload_json({"load_date": LOAD_DATE}, "cites/metadata.json")
 
     # Supprime le téléchargement précédemment mis dans le dossier temporaire
     if OUTPUT_DIR_TEMP.exists():

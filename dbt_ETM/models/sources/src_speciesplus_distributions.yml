@@ -1,0 +1,9 @@
+version: 2
+
+sources:
+  - name: src_speciesplus_distributions
+    description: Distributions géographiques associées aux concepts taxonomiques Species+.
+    tables:
+      - name: distributions
+        meta:
+          external_location: read_csv('input_sources/speciesplus/last_version/tb_distributions.csv', all_varchar=true)

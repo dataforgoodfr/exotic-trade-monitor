@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install install-ingestion ingest dbt-deps dbt-run dbt-test dbt-build dbt-docs dbt-check lint jupyter marimo
+.PHONY: help install install-ingestion ingest dbt-deps dbt-run dbt-test dbt-build dbt-docs dbt-check lint jupyter marimo duckdb-ui
 
 SOURCES ?=
 
@@ -12,7 +12,7 @@ install: ## Install all dependencies locally
 install-ingestion: ## Install only ingestion package dependencies
 	uv sync --no-default-groups
 
-ingest: ## Run data ingestion (all sources, or e.g. make ingest SOURCES=cites)
+ingest: ## Run data ingestion (all sources, or e.g. make ingest SOURCES=cites_with_storage)
 	uv run ingest $(SOURCES)
 
 dbt-deps: ## Install dbt packages
@@ -41,3 +41,10 @@ jupyter: ## Launch Jupyter Notebook
 
 marimo: ## Launch Marimo notebook editor
 	uv run marimo edit
+
+DUCKDB_CLI_VERSION ?= 1.5.6
+
+duckdb-ui: ## Launch DuckDB UI with local database
+	@test -f dbt_ETM/dev.duckdb || { echo 'Base introuvable. Après avoir téléchargé les données sources, lancez « uv run dbt build » depuis dbt_ETM.' >&2; exit 1; }
+	uvx --from "duckdb-cli==$(DUCKDB_CLI_VERSION)" duckdb -bail \
+		-cmd "ATTACH 'dbt_ETM/dev.duckdb' AS etm (READ_ONLY)" -ui

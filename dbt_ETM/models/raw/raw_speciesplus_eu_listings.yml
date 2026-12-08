@@ -1,0 +1,36 @@
+version: 2
+
+models:
+  - name: raw_speciesplus_eu_listings
+    description: "Classements européens historiques associés aux concepts taxonomiques Species+."
+    columns:
+      - name: taxon_concept_id
+        description: "Identifiant du concept taxonomique parent."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('raw_speciesplus')
+                field: id
+      - name: id
+        description: "Identifiant du classement européen."
+      - name: is_current
+        description: "Indique si le classement est actif."
+      - name: annex
+        description: "Annexe européenne."
+      - name: change_type
+        description: "Type de modification du classement."
+      - name: effective_at
+        description: "Date d'entrée en vigueur."
+      - name: annotation
+        description: "Annotation associée au classement européen."
+      - name: hash_annotation_symbol
+        description: "Symbole utilisé pour l'annotation en gras."
+      - name: hash_annotation_note
+        description: "Note associée au symbole d'annotation."
+      - name: party_iso_code2
+        description: "Code ISO à deux lettres de la partie concernée."
+      - name: party_name
+        description: "Nom de la partie concernée."
+      - name: party_type
+        description: "Type de partie concernée."

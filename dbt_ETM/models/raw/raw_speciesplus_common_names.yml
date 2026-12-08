@@ -1,0 +1,18 @@
+version: 2
+
+models:
+  - name: raw_speciesplus_common_names
+    description: "Noms vernaculaires associés aux concepts taxonomiques Species+."
+    columns:
+      - name: taxon_concept_id
+        description: "Identifiant du concept taxonomique parent."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('raw_speciesplus')
+                field: id
+      - name: name
+        description: "Nom vernaculaire."
+      - name: language
+        description: "Langue du nom vernaculaire."
