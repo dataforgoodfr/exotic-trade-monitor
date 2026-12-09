@@ -178,7 +178,6 @@ Le package `ingestion.sources.eurostat` répartit la collecte par responsabilit�
 | [export.py](export.py) | Archivage local et remplacement atomique des CSV. |
 | [pipeline.py](pipeline.py) | Enchaînement des jeux et orchestration des lots API. |
 | [\_\_init\_\_.py](__init__.py) | Exposition de `run()` pour la CLI et le wrapper Cellar. |
-| [\_\_main\_\_.py](__main__.py) | Exécution avec `python -m ingestion.sources.eurostat`. |
 
 Les jeux utilisent directement `EurostatDatasetConfig` dans
 [config.py](../../config.py). La fonction `products_for(products, product_digits)`
@@ -252,12 +251,6 @@ Depuis la racine du dépôt, collecter les quatre fichiers :
 
 ```bash
 uv run ingest eurostat
-```
-
-L’exécution directe du module lance la même collecte :
-
-```bash
-uv run python -m ingestion.sources.eurostat
 ```
 
 Après intégration des modèles de la PR #68, depuis `dbt_ETM`, construire et tester
