@@ -9,6 +9,7 @@ Deux natures de config, toutes deux validées par pydantic :
 """
 
 import logging
+from logging import Logger
 from pathlib import Path
 
 import yaml
@@ -19,7 +20,7 @@ from ingestion import REPO_ROOT
 
 CONFIG_FILE = Path(__file__).parent / "config.yaml"
 
-logger = logging.getLogger("loader")
+logger: Logger = logging.getLogger("loader")
 logger.setLevel(logging.INFO)
 logger.propagate = False
 if not logger.handlers:
@@ -61,6 +62,12 @@ class EurostatConfig(BaseModel):
     output_file: str
 
 
+class SpeciesPlusConfig(BaseModel):
+    base_url: str
+    reporter: str
+    output_dir: Path
+
+
 class CellarConfig(BaseModel):
     """Stockage S3 Clever Cloud (les clés restent dans .env)."""
 
@@ -75,8 +82,9 @@ class LoadConfig(BaseModel):
     input_sources: Path
     cellar: CellarConfig
     iucn: IucnConfig
-    cites: CitesConfig
+    cites: SpeciesPlusConfig
     eurostat: EurostatConfig
+    species_plus: SpeciesPlusConfig
 
     @field_validator("input_sources", mode="after")
     @classmethod
@@ -101,6 +109,10 @@ class LoadConfig(BaseModel):
     @property
     def eurostat_output_dir(self) -> Path:
         return self.input_sources / self.eurostat.output_dir
+
+    @property
+    def species_plus_output_dir(self) -> Path:
+        return self.input_sources / self.species_plus.output_dir
 
 
 def load_config() -> LoadConfig:
