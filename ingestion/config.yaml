@@ -29,3 +29,8 @@ eurostat: # load_source/eurostat.py
   indicator: VALUE_IN_EUROS # ou QUANTITY_IN_KG
   output_dir: eurostat/last_version
   output_file: commerce_france_NC01_0301.csv
+
+species_plus: # load_source/species_plus.py
+  base_url: https://api.speciesplus.net/api/v1/downloads/latest
+  reporter: FR
+  output_dir: speciesplus/last_version
