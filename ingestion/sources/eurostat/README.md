@@ -1,7 +1,8 @@
 # Eurostat : données collectées et utilisation
 
-Le module `ingestion.sources.eurostat` collecte des données de commerce d’animaux vivants :
-valeur des échanges, masse et, lorsque disponible, nombre d’individus.
+Le module `ingestion.sources.eurostat` collecte des données de commerce d’animaux
+vivants et d’œufs fécondés pour incubation : valeur des échanges, masse et,
+lorsque disponible, quantité complémentaire dans l’unité du produit.
 Il couvre les importations et les exportations depuis janvier 2013.
 Les derniers mois disponibles varient selon les pays.
 
@@ -12,12 +13,14 @@ HS6 (`DS-059341`). Les produits y sont classés selon une nomenclature
 internationale à six chiffres. Comparer les mêmes produits, périodes,
 partenaires et flux : une importation ne s’interprète pas comme une exportation.
 Cette base commune ne supprime pas toutes les différences de méthodes nationales.
+Elle n’applique pas non plus toutes les exclusions définies au niveau NC8 :
+les HS6 `010614` et `040719` incluent des produits exclus du périmètre d’analyse
+(voir les limites ci-dessous).
 
 **Pour étudier un produit plus précisément**, utiliser les données NC8 disponibles.
-La NC8 ajoute deux chiffres au classement HS6. Par exemple, `010639` désigne
-une catégorie plus large que le seul produit NC8 `01063980`.
-Additionner uniquement les produits NC8 sélectionnés ne reconstitue donc pas
-toujours la totalité de la catégorie HS6 correspondante.
+La NC8 ajoute deux chiffres au classement HS6. Par exemple, `01061490` exclut
+les lapins domestiques, alors que le HS6 `010614` les inclut.
+Les produits NC8 sélectionnés ne couvrent donc pas toujours toute la catégorie HS6.
 
 **Pour compter des animaux**, une masse ou une valeur en euros ne suffit pas.
 Il faut une quantité complémentaire exprimée en individus, avec l’unité `p/st`.
@@ -46,22 +49,72 @@ collecte. Les agrégats déclarants « UE » et « zone euro » sont exclus.
 Les partenaires géographiques regroupés restent présents : ne pas les additionner
 à leurs pays membres.
 
-Les neuf produits NC8 sélectionnés concernent les primates, cétacés et espèces
-associées, reptiles, oiseaux de proie, perroquets et perruches, autres oiseaux,
-insectes hors abeilles et poissons d’ornement. Les codes exacts figurent dans
-`eurostat.products` dans [config.yaml](../../config.yaml). Le jeu HS6 utilise leurs préfixes
-à six chiffres, avec les catégories potentiellement plus larges que cela implique.
-Il ne s’agit donc pas de tout le commerce d’animaux vivants.
-
 La présence d’un pays dans un jeu ne garantit pas des observations sur chaque
 produit et chaque mois. Par exemple, l’extraction du 4 décembre 2026 ne retourne
 aucune observation pour `LI` (Liechtenstein) ni `XM` (ancien code du Monténégro).
 Le Monténégro est bien présent sous `ME`.
 
+### Sélection des produits NC8
+
+Les treize produits NC8 sélectionnés concernent les primates, cétacés et espèces
+associées, reptiles, oiseaux de proie, perroquets et perruches, autres oiseaux,
+insectes hors abeilles, poissons d’ornement, lapins non domestiques et lièvres,
+pigeons, autres animaux vivants et œufs fécondés pour incubation hors basse-cour.
+Les codes exacts figurent dans `eurostat.products` dans
+[config.yaml](../../config.yaml). Le jeu HS6 utilise leurs préfixes
+à six chiffres, avec les catégories potentiellement plus larges que cela implique.
+Il ne s’agit donc pas de tout le commerce d’animaux vivants.
+
+La sélection suit la [revue des codes validée par l’équipe métier](https://outline.services.dataforgood.fr/doc/eurostat-7ZXnKab6nt).
+Les primates, mammifères marins, pigeons, autres animaux vivants et œufs doivent
+être analysés à part ; les oiseaux de proie aussi, si possible. Les catégories
+« autres oiseaux » et « insectes hors abeilles » restent à explorer.
+Ces distinctions concernent l’analyse ; la collecte conserve les codes produits.
+Les crustacés (`0306`) restent à explorer avant de choisir les codes NC8 à collecter,
+car certaines catégories mélangent vivant et frais. Les coraux, mollusques et
+autres invertébrés aquatiques (`0307`, `0308`) sont exclus de cette sélection,
+ainsi que les poissons hors ornement et les catégories terrestres écartées dans
+la revue, notamment les autres mammifères incluant chiens et chats (`01061900`).
+
+### Limites du périmètre HS6
+
+Les 13 codes NC8 configurés produisent 12 préfixes HS6 distincts. La vérification
+du [référentiel officiel NC d’Eurostat](https://ec.europa.eu/eurostat/api/dissemination/files?file=comext/COMEXT_METADATA/CLASSIFICATIONS_AND_RELATIONS/CLASSIFICATIONS/ENGLISH/CN.txt),
+effectuée le 9 décembre 2026 sur les codes numériques valides entre 2013 et 2026,
+identifie **deux HS6 incluant des produits exclus par l’équipe métier** :
+
+| HS6 collecté | NC8 retenu | NC8 supplémentaires inclus en HS6, exclus de l’analyse |
+| --- | --- | --- |
+| `010614` — lapins et lièvres vivants | `01061490` — hors lapins domestiques | `01061410` — lapins domestiques. |
+| `040719` — autres œufs fécondés d’oiseaux pour incubation | `04071990` — hors basse-cour | `04071911` — dindes ou oies domestiques ; `04071919` — autres volailles, hors dindes, oies et poules. |
+
+Ces produits sont inclus dans la définition des agrégats HS6 ; cela ne prouve
+pas qu’ils représentent une part non nulle des échanges de chaque pays et mois.
+Le fichier HS6 ne permet pas de les isoler ni de les soustraire. Les valeurs et
+masses de ces deux catégories ne doivent donc pas être présentées comme celles
+des seuls animaux sauvages exotiques ou des seuls œufs hors basse-cour.
+Pour appliquer strictement les exclusions, utiliser les NC8 disponibles ; pour
+une comparaison incluant les pays disponibles uniquement en HS6, présenter ces
+deux catégories séparément et signaler leur périmètre élargi.
+
+Les dix autres HS6 ne contiennent aucun code NC8 numérique supplémentaire hors
+de la sélection sur cette période. Cela ne garantit pas des marchés homogènes :
+les catégories retenues peuvent déjà mélanger espèces ou usages en NC8.
+Le HS6 `010639` fusionne les deux codes retenus `01063910` et `01063980` :
+aucun produit exclu n’est ajouté, mais l’analyse séparée des pigeons demandée
+par l’équipe métier devient impossible dans ce jeu.
+
+Cette vérification exclut les codes spéciaux terminés par `XX` du décompte des
+sous-catégories NC8 numériques. Des écarts entre jeux restent possibles du fait
+des traitements statistiques, de la confidentialité et des données non ventilées.
+Elle porte sur les définitions et dates de validité du référentiel, sans mesurer
+les montants correspondant aux produits exclus.
+
 ## Fichiers produits
 
-Chaque jeu conserve son propre CSV et son propre modèle dbt « raw »,
-c’est-à-dire sa table d’entrée avant les transformations métier.
+Chaque jeu produit son propre CSV. Les modèles dbt « raw », c’est-à-dire les
+tables d’entrée avant les transformations métier, sont fournis séparément par
+la [PR #68](https://github.com/dataforgoodfr/exotic-trade-monitor/pull/68).
 Les CSV sont placés dans `dbt_ETM/input_sources/eurostat/last_version/`.
 
 | Jeu | Fichier CSV | Modèle dbt |
@@ -104,11 +157,12 @@ Les autres zéros renseignés sont conservés ; une valeur absente reste absente
 - Les jeux `DS-059342` et `DS-059351` sont lus depuis leurs archives mensuelles
   officielles : leurs accès API testés renvoient 404. La bibliothèque Python
   `py7zr` permet de lire ces archives, sans commande système supplémentaire.
-- Seuls les vrais codes NC8 sélectionnés sont retenus. Un code comme `010620XX`
+- Dans les jeux NC8, seuls les codes numériques sélectionnés sont retenus.
+  Un code comme `010620XX`
   n’est pas transformé en `01062000`. Les classifications nationales à huit chiffres
   de Suisse, Norvège et Islande ne sont pas assimilées à la NC8.
-- Les données restent séparées par source, avec un modèle raw et des tests dbt
-  pour chaque fichier.
+- Les données restent séparées par jeu ; les modèles et tests dbt associés sont
+  décrits dans la section « Fichiers produits ».
 
 ## Organisation du code
 
@@ -157,8 +211,9 @@ complémentaires ; leur présence sélectionne la collecte par archives.
 
 La configuration refuse une liste de jeux vide et des noms de fichiers identiques
 entre jeux, avant toute collecte ou publication. Conserver l’entrée `cn8`, utilisée
-comme jeu API par défaut. La configuration fournie conserve le périmètre et les
-mesures existants.
+comme jeu API par défaut. Modifier `products` met à jour les filtres des trois
+jeux NC8 et les préfixes du jeu HS6. Une nouvelle collecte est nécessaire pour
+que les CSV existants reflètent ce changement.
 Les dates d’adhésion à l’UE restent un référentiel dans `constants.py`, indépendant
 des paramètres d’extraction.
 Modifier les indicateurs, noms de colonnes ou fichiers nécessite également
@@ -205,7 +260,8 @@ L’exécution directe du module lance la même collecte :
 uv run python -m ingestion.sources.eurostat
 ```
 
-Depuis `dbt_ETM`, construire et tester les quatre raw :
+Après intégration des modèles de la PR #68, depuis `dbt_ETM`, construire et tester
+les quatre raw à partir des CSV collectés :
 
 ```bash
 uv run dbt build --select \

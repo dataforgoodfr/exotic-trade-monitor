@@ -27,13 +27,17 @@ eurostat: # ingestion/sources/eurostat/
   products: # codes NC8 entre guillemets pour conserver les zéros initiaux
     - "01061100" # Primates
     - "01061200" # Cétacés, siréniens et pinnipèdes
+    - "01061490" # Lapins non domestiques et lièvres
     - "01062000" # Reptiles
     - "01063100" # Oiseaux de proie
     - "01063200" # Psittaciformes
+    - "01063910" # Pigeons
     - "01063980" # Autres oiseaux
     - "01064900" # Insectes hors abeilles
+    - "01069000" # Autres animaux vivants
     - "03011100" # Poissons d’ornement d’eau douce
     - "03011900" # Autres poissons d’ornement
+    - "04071990" # Œufs fécondés pour incubation, hors basse-cour
   flows: ["1", "2"] # 1 = Import, 2 = Export
   freq: M # collecte mensuelle commune aux API et archives
   start_year: 2013
