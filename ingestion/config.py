@@ -82,7 +82,7 @@ class LoadConfig(BaseModel):
     input_sources: Path
     cellar: CellarConfig
     iucn: IucnConfig
-    cites: SpeciesPlusConfig
+    cites: CitesConfig
     eurostat: EurostatConfig
     species_plus: SpeciesPlusConfig
 

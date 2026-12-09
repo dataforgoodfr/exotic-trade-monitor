@@ -126,6 +126,7 @@ def run() -> None:
         if OUTPUT_DIR_TEMP.exists():
             shutil.rmtree(OUTPUT_DIR_TEMP)
         shutil.move(OUTPUT_DIR, OUTPUT_DIR_TEMP)
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     logger.info("Vérifie si le token existe")
     token = SETTINGS.speciesplus_token
@@ -146,16 +147,21 @@ def run() -> None:
             CONFIG.species_plus.base_url, headers=headers, params=params, timeout=30
         )
         response.raise_for_status()  # arrête tout si l'appel à l'API a échoué
-    except requests.exceptions.SSLError as e:
-        logger.error(f"SSL certificate error: {e}")
-    except requests.exceptions.ConnectionError:
-        logger.error("Connection error: {e}")
-    except requests.exceptions.Timeout:
-        logger.error("Timeout: {e}")
-    except requests.exceptions.HTTPError as e:
-        logger.error(f"HTTP error: {e}")
-    except requests.exceptions.RequestException as e:
-        logger.error(f"Other request error: {e}")
+    except requests.exceptions.SSLError as exc:
+        logger.error("Erreur SSL : %s", exc)
+        raise
+    except requests.exceptions.ConnectionError as exc:
+        logger.error("Erreur de connexion : %s", exc)
+        raise
+    except requests.exceptions.Timeout as exc:
+        logger.error("Timeout : %s", exc)
+        raise
+    except requests.exceptions.HTTPError as exc:
+        logger.error("Erreur HTTP : %s", exc)
+        raise
+    except requests.exceptions.RequestException as exc:
+        logger.error("Autre erreur de requête : %s", exc)
+        raise
 
     size_mib = len(response.content) / (1024 * 1024)
     logger.info("Fichier récupéré depuis %s (%d Mio)", response.url, size_mib)
