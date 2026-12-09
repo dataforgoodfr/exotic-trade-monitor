@@ -52,9 +52,4 @@ jobs:
           CLEVER_KEY_ID: ${{ secrets.CELLAR_KEY_ID }}
           CLEVER_KEY_SECRET: ${{ secrets.CELLAR_KEY_SECRET }}
           IUCN_API_TOKEN: ${{ secrets.IUCN_API_TOKEN }}
-        run: |
-          if [ -n "$IUCN_API_TOKEN" ]; then
-            uv run ingest iucn
-          else
-            echo "IUCN_API_TOKEN non configuré dans les secrets GitHub, étape ignorée."
-          fi
+        run: uv run ingest iucn
