@@ -19,13 +19,66 @@ cites: # load_source/cites.py
   url_archive: https://trade.cites.org/fr/cites_trade/download_db
   output_dir: cites/last_version
 
-eurostat: # load_source/eurostat.py
-  base_url: https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409
-  reporter: FR
-  products: ["01", "0301"] # chapitre 01 + position 0301
+eurostat: # ingestion/sources/eurostat/
+  api_root: https://ec.europa.eu/eurostat/api/comext/dissemination
+  files_url: https://ec.europa.eu/eurostat/api/dissemination/files
+  reference_url: https://ec.europa.eu/eurostat/api/dissemination/files?file=comext/COMEXT_METADATA/CLASSIFICATIONS_AND_RELATIONS/
+  bulk_root: comext/COMEXT_OTHER_DATA/NON_EU_DATASETS/
+  products: # codes NC8 entre guillemets pour conserver les zéros initiaux
+    - "01061100" # Primates
+    - "01061200" # Cétacés, siréniens et pinnipèdes
+    - "01061490" # Lapins non domestiques et lièvres
+    - "01062000" # Reptiles
+    - "01063100" # Oiseaux de proie
+    - "01063200" # Psittaciformes
+    - "01063910" # Pigeons
+    - "01063980" # Autres oiseaux
+    - "01064900" # Insectes hors abeilles
+    - "01069000" # Autres animaux vivants
+    - "03011100" # Poissons d’ornement d’eau douce
+    - "03011900" # Autres poissons d’ornement
+    - "04071990" # Œufs fécondés pour incubation, hors basse-cour
   flows: ["1", "2"] # 1 = Import, 2 = Export
-  freq: A # "A" = annuel, "M" = mensuel
-  time: ["2021", "2022", "2023", "2024", "2025"]
-  indicator: VALUE_IN_EUROS # ou QUANTITY_IN_KG
+  freq: M # collecte mensuelle commune aux API et archives
+  start_year: 2013
   output_dir: eurostat/last_version
-  output_file: commerce_france_NC01_0301.csv
+  timeout_seconds: 60
+  max_attempts: 5
+  retryable_statuses: [429, 500, 502, 503, 504]
+  datasets: # ordre de collecte ; les jeux se recouvrent, ne pas les additionner
+    cn8:
+      code: DS-045409
+      product_digits: 8
+      measures:
+        VALUE_IN_EUROS: valeur_en_euros
+        QUANTITY_IN_100KG: quantite_par_100kg
+        SUPPLEMENTARY_QUANTITY: quantite_complementaire
+      filename: commerce_eurostat_mensuel.csv
+      supplementary_units: true
+    enlargement:
+      code: DS-059342
+      product_digits: 8
+      measures:
+        VALUE_EUR: valeur_en_euros
+        QUANTITY_KG: quantite_en_kg
+        QUANTITY_SUPPL_UNIT: quantite_complementaire
+      filename: commerce_eurostat_enlargement_nc8.csv
+      bulk_directory: ENL_TRADE_SINCE2002
+      bulk_prefix: full_enl
+    irlande_nord:
+      code: DS-059351
+      product_digits: 8
+      measures:
+        VALUE_EUR: valeur_en_euros
+        QUANTITY_KG: quantite_en_kg
+        QUANTITY_SUPPL_UNIT: quantite_complementaire
+      filename: commerce_eurostat_irlande_nord_nc8.csv
+      bulk_directory: XI_TRADE_SINCE_2021
+      bulk_prefix: full_xi_v2_
+    hs6:
+      code: DS-059341
+      product_digits: 6 # préfixes NC8 dédupliqués, catégories potentiellement plus larges
+      measures:
+        VALUE_EUR: valeur_en_euros
+        QUANTITY_KG: quantite_en_kg
+      filename: commerce_eurostat_hs6_mensuel.csv

@@ -46,12 +46,10 @@ jobs:
       # Une pipeline indépendante pour le changement des données depuis internet
       # Pour ne pas lancer tous les appels API et téléchargement à chaque PR/push
       # Les données sont chargées et stockées dans clever cloud
-      - name: Download inputs
+      - name: Download Species+ inputs
         env:
           SPECIESPLUS_TOKEN: ${{ secrets.SPECIESPLUS_TOKEN }}
-        run: |
-          uv run ingest eurostat
-          uv run ingest species_plus
+        run: uv run ingest species_plus
 #          uv run ingest iucn ## Too long to version with storage
 
 

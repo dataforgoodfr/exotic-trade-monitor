@@ -1,0 +1,10 @@
+version: 2
+
+sources:
+  - name: src_eurostat_enlargement_nc8
+    description: Archives officielles mensuelles NC8 DS-059342, produites par uv run ingest eurostat.
+    tables:
+      - name: trade_file
+        config:
+          meta:
+            external_location: read_csv("{{ var('eurostat_input_path', 's3://' ~ (env_var('CELLAR_BUCKET', '') or 'extract') ~ '/eurostat/last_version') }}/commerce_eurostat_enlargement_nc8.csv", all_varchar=true)
