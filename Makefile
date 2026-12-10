@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install install-ingestion ingest dbt-deps dbt-run dbt-test dbt-build dbt-docs dbt-check lint jupyter marimo duckdb-ui
+.PHONY: help install install-ingestion test ingest ingest-changed dbt-deps dbt-run dbt-test dbt-build dbt-docs dbt-check lint jupyter marimo duckdb-ui
 
 SOURCES ?=
 
@@ -12,8 +12,14 @@ install: ## Install all dependencies locally
 install-ingestion: ## Install only ingestion package dependencies
 	uv sync --no-default-groups
 
+test: ## Run Python unit tests
+	uv run pytest
+
 ingest: ## Run data ingestion (all sources, or e.g. make ingest SOURCES=cites_with_storage)
 	uv run ingest $(SOURCES)
+
+ingest-changed: ## Run only local ingestion sources affected by git changes
+	uv run ingest --changed
 
 dbt-deps: ## Install dbt packages
 	cd dbt_ETM && uv run dbt deps
