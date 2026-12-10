@@ -117,7 +117,8 @@ COLUMNS = {
 
 def run() -> None:
     logger.info(
-        "Chargement des fichier de SPECIES+ depuis %s...", CONFIG.species_plus.base_url
+        "Chargement des fichier de SPECIES+ depuis %s...",
+        CONFIG.species_plus_download_url,
     )
     OUTPUT_DIR.parent.mkdir(parents=True, exist_ok=True)
 
@@ -144,7 +145,10 @@ def run() -> None:
     logger.info("Appel de l'API Species+ : obtention de l'url de téléchargement")
     try:
         response = requests.get(
-            CONFIG.species_plus.base_url, headers=headers, params=params, timeout=30
+            CONFIG.species_plus_download_url,
+            headers=headers,
+            params=params,
+            timeout=CONFIG.species_plus.timeout_seconds,
         )
         response.raise_for_status()  # arrête tout si l'appel à l'API a échoué
     except requests.exceptions.SSLError as exc:
