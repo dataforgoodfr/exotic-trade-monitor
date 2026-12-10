@@ -95,6 +95,8 @@ class EurostatConfig(BaseModel):
 
 class SpeciesPlusConfig(BaseModel):
     base_url: str
+    download_endpoint: str
+    timeout_seconds: float
     reporter: str
     output_dir: Path
 
@@ -144,6 +146,10 @@ class LoadConfig(BaseModel):
     @property
     def species_plus_output_dir(self) -> Path:
         return self.input_sources / self.species_plus.output_dir
+
+    @property
+    def species_plus_download_url(self) -> str:
+        return self.species_plus.base_url + self.species_plus.download_endpoint
 
 
 def load_config() -> LoadConfig:
