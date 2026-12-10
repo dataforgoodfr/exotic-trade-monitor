@@ -6,6 +6,7 @@ sources:
     tables:
       - name: eurostat_mensuel_file
         description: Fichier NC8 courant, tous pays déclarants disponibles, hors agrégats déclarants.
-        meta:
-          # Lecture en texte pour préserver les zéros initiaux des codes NC8.
-          external_location: read_csv('input_sources/eurostat/last_version/commerce_eurostat_mensuel.csv', all_varchar=true)
+        config:
+          meta:
+            # Lecture en texte pour préserver les zéros initiaux des codes NC8.
+            external_location: read_csv("{{ var('eurostat_input_path', 's3://' ~ (env_var('CELLAR_BUCKET', '') or 'extract') ~ '/eurostat/last_version') }}/commerce_eurostat_mensuel.csv", all_varchar=true)
