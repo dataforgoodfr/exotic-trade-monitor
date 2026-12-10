@@ -20,7 +20,7 @@ from ingestion.storage import get_s3_client
 TRACKER_FILE = "data_version_tracker.json"
 
 SOURCES = [
-    "CITES",
+    "cites",
     "eurostat",
     "speciesplus",
     "iucn",
