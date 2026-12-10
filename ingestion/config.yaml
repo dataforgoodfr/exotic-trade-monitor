@@ -82,3 +82,10 @@ eurostat: # ingestion/sources/eurostat/
         VALUE_EUR: valeur_en_euros
         QUANTITY_KG: quantite_en_kg
       filename: commerce_eurostat_hs6_mensuel.csv
+
+species_plus: # load_source/species_plus.py
+  base_url: https://api.speciesplus.net/api/v1
+  download_endpoint: /downloads/latest
+  timeout_seconds: 30
+  reporter: FR
+  output_dir: speciesplus/last_version
