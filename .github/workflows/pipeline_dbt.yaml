@@ -4,11 +4,15 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "dbt_ETM/**"
+      - dbt_ETM/**
+      - .dbt-checkpoint.yaml
+      - .github/workflows/pipeline_dbt.yaml
   push:
     branches: [main]
     paths:
-      - "dbt_ETM/**"
+      - dbt_ETM/**
+      - .dbt-checkpoint.yaml
+      - .github/workflows/pipeline_dbt.yaml
 
 permissions:
   contents: read
@@ -42,13 +46,12 @@ jobs:
       # Une pipeline indépendante pour le changement des données depuis internet
       # Pour ne pas lancer tous les appels API et téléchargement à chaque PR/push
       # Les données sont chargées et stockées dans clever cloud
-      - name: Download inputs
+      - name: Download Species+ inputs
         env:
           SPECIESPLUS_TOKEN: ${{ secrets.SPECIESPLUS_TOKEN }}
-        run: |
-          uv run ingest eurostat
-          uv run ingest species_plus
-          uv run ingest cites
+        run: uv run ingest species_plus
+#          uv run ingest iucn ## Too long to version with storage
+
 
       # TO DO : on charge les données pour pouvoir les ingérer
       # Voir si on peut pas lire directement les dossiers sur clever cloud avec dbt dans la configuration des sources
@@ -63,6 +66,9 @@ jobs:
 
       - name: Execute dbt commande - run/test/docs
         # Ne fonctionne pas avec pre-commit sur github - à creuser
+        env:
+          CLEVER_KEY_ID: ${{ secrets.CELLAR_KEY_ID }}
+          CLEVER_KEY_SECRET: ${{ secrets.CELLAR_KEY_SECRET }}
         run: |
           cd dbt_ETM
           uv run dbt deps
@@ -70,6 +76,22 @@ jobs:
           uv run dbt run
           uv run dbt test
           uv run dbt docs generate
+
+      # Advisory until missing Species+ key tests are addressed separately.
+      - name: Check model uniqueness test coverage (advisory)
+        id: key-uniqueness
+        continue-on-error: true
+        run: uv run pre-commit run check-model-has-tests-by-group --hook-stage manual --all-files
+
+      - name: Check model not-null test coverage (advisory)
+        id: key-not-null
+        continue-on-error: true
+        run: uv run pre-commit run check-model-has-tests-by-name --hook-stage manual --all-files
+
+      - name: Warn about missing key test coverage
+        if: ${{ steps.key-uniqueness.outcome == 'failure' || steps.key-not-null.outcome == 'failure' }}
+        run: |
+          echo "::warning::Contrôles des tests de clés en échec. Consultez les logs. Ces contrôles restent non bloquants."
 
       - name: dbt checks
         run: |

@@ -81,11 +81,10 @@ Et dans chaque dossier :
 
 Pour charger toutes les sources de données en local, exécutez la commande suivante dans votre terminal :
 
-Les paramètres des sources (URLs, tuning) sont centralisés dans `load_source/config.yaml`.
+Les paramètres des sources (URLs, tuning) sont centralisés dans `ingestion/config.yaml`.
 Les secrets et variables d'extraction (ex : `IUCN_API_TOKEN`) se mettent dans un fichier `.env` à la racine, en copiant `.env.template` — le script IUCN le lit automatiquement
 
 ```bash
-=======
 uv run ingest
 # ou via Makefile :
 make ingest
@@ -94,11 +93,27 @@ make ingest
 Vous pouvez aussi ne charger qu'une ou plusieurs sources spécifiques :
 
 ```bash
-uv run ingest cites
+uv run ingest cites_with_storage
 uv run ingest eurostat
+uv run ingest eurostat_with_storage
 # ou via Makefile :
-make ingest SOURCES=cites
+make ingest SOURCES=cites_with_storage
 ```
+
+`uv run ingest eurostat` écrit les CSV localement. La commande
+`uv run ingest eurostat_with_storage` relance la collecte, puis publie les CSV dans
+`eurostat/last_version/` et la date de chargement dans `eurostat/metadata.json` sur
+Cellar. Une erreur de collecte empêche la publication ; une erreur d’envoi des CSV
+arrête la commande avant la mise à jour des métadonnées.
+
+La destination utilise `CELLAR_BUCKET` (par défaut `extract`, en production),
+`CELLAR_HOST` et `CELLAR_REGION`, avec les clés `CLEVER_KEY_ID` et
+`CLEVER_KEY_SECRET` du `.env` ou de l’environnement. Pour un test isolé, utiliser
+`CELLAR_BUCKET=etm-test` et les clés correspondantes.
+
+Le workflow `extract_pipeline` exécute les publications CITES puis Eurostat.
+
+Pour Eurostat, voir la [documentation de la collecte](ingestion/sources/eurostat/README.md) : jeux disponibles, paramètres, unités et fichiers produits.
 
 ### Ajouter une nouvelle source
 
@@ -120,10 +135,9 @@ Pour ajouter une nouvelle source de données (aucune modification des workflows 
 2. **Enregistrer la source** dans `ingestion/sources/__init__.py` en l'ajoutant au dictionnaire `SOURCES` :
 
    ```python
-   from ingestion.sources import cites, eurostat, <ma_source>
+   from ingestion.sources import eurostat, <ma_source>
 
    SOURCES: dict[str, Callable[[], None]] = {
-       "cites": cites.run,
        "eurostat": eurostat.run,
        "<ma_source>": <ma_source>.run,
    }
@@ -147,6 +161,47 @@ Pour ajouter une nouvelle source de données (aucune modification des workflows 
 
 ## Transformation des données
 
+### Configuration S3 Cellar
+
+L'ingestion publie CITES et Eurostat sur Cellar. dbt lit CITES depuis ce stockage ;
+Species+ reste lu depuis ses CSV locaux.
+
+1. Copiez `.env.template` vers `.env` à la racine du projet.
+2. Ajoutez-y les clés du stockage visé : `CLEVER_KEY_ID` et `CLEVER_KEY_SECRET` (les clés du projet sont disponibles sur le **VaultWarden** via l'[Atoll D4G](https://home.dataforgood.fr/)).
+3. Pour un autre environnement, adaptez les paramètres suivants :
+
+   | Variable | Valeur par défaut | Utilisation |
+   | --- | --- | --- |
+   | `CELLAR_HOST` | `cellar-c2.services.clever-cloud.com` | Nom d'hôte sans `https://` ni chemin |
+   | `CELLAR_REGION` | `par` | Région S3 |
+   | `CELLAR_BUCKET` | `extract` | Bucket des sources, utilisé en écriture par l'ingestion et en lecture par dbt |
+
+   Par exemple, pour le stockage de test : `CELLAR_BUCKET=etm-test`, avec les clés de ce stockage.
+
+Les variables de l'environnement ont priorité sur `.env`. Sans surcharge, l'ingestion
+conserve les valeurs de `ingestion/config.yaml` et dbt utilise les valeurs par défaut
+ci-dessus. Ces trois paramètres peuvent être omis ou laissés vides. Les clés restent obligatoires.
+
+**TODO :** Quand la staging sera prête, revoir les valeurs Cellar par défaut,
+actuellement celles de la production, et définir explicitement les destinations
+de chaque environnement.
+
+En CI, les variables peuvent être injectées directement, sans fichier `.env`.
+Le bucket de publication de la base DuckDB (`duckdb` dans la CI actuelle) est distinct
+du bucket des sources ; `CELLAR_BUCKET` ne modifie pas cette destination.
+
+⚠️ **Sécurité :** Ne jamais ajouter le fichier `.env` au suivi Git.
+
+Pour bien recharger les (nouvelles) variables du .env : faire les commandes suivantes depuis la racine du dépot.
+
+```bash
+set -a
+source .env
+set +a
+```
+
+### Utilisation de dbt
+
 Il faut toujours être dans le dossier `dbt_ETM` pour lancer les commandes `dbt` directement (ou utiliser `make dbt-*` depuis la racine).
 
 Pour executer tous les modèles dbt:
@@ -163,20 +218,22 @@ Pour executer un model dbt précis:
 uv run dbt run -s mon_model
 ```
 
-**Pour tester le run et les checks dbt de CI en local avant de pusher:**
+### Tests dbt et CI local
+
+Avant de pousser vos modifications, vous pouvez simuler les étapes de la CI en local.
+
+En pré requis:
+
+1. Avoir commité les modifiations sur git (pas forcement push)
+2. Etre dans le dossier dbt_ETM
+3. Avoir fait la commande `uv run dbt build` en local (ou `make dbt-build`)
+4. Avoir fait la commande `uv run dbt docs generate` en local (ou `make dbt-docs`)
 
 ```bash
 uv run pre-commit run --hook-stage manual  --all-files
 # ou via Makefile :
 make dbt-check
 ```
-
-**Attention, en pré requis** :
-
-1. Avoir commité les modifiations sur git (pas forcement push)
-2. Etre dans le dossier dbt_ETM
-3. Avoir fait la commande `uv run dbt build` en local (ou `make dbt-build`)
-4. Avoir fait la commande `uv run dbt docs generate` en local (ou `make dbt-docs`)
 
 ## Analyse de données
 
@@ -204,7 +261,6 @@ Dans un notebook SQL de l'interface, essayez :
 
 ```sql
 SELECT * FROM etm.main_raw.raw_cites LIMIT 100;
-SELECT * FROM etm.main_raw.raw_eurostat LIMIT 100;
 ```
 
 La CLI et l'extension `ui` sont téléchargées au premier lancement. L'interface

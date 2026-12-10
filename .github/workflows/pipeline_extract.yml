@@ -45,7 +45,8 @@ jobs:
           CLEVER_KEY_SECRET: ${{ secrets.CELLAR_KEY_SECRET }}
         run: |
           uv run ingest cites_with_storage
-# TO DO: uv run ingest eurostat_with_storage
+          uv run ingest eurostat_with_storage
+
       - name: Run IUCN ingestion (manual refresh only)
         if: github.event_name == 'workflow_dispatch'
         env:
