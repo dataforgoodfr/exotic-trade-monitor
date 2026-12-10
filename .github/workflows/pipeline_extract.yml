@@ -2,7 +2,7 @@ name: extract_pipeline
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/trigger-changed-pipelines-only]
     paths:
       - "ingestion/**"
       - "tests/ingestion/**"
