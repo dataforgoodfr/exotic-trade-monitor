@@ -148,7 +148,7 @@ class LoadConfig(BaseModel):
         return self.input_sources / self.species_plus.output_dir
 
     @property
-    def species_plus_download_url(self) -> str:
+    def species_plus_download_latest_url(self) -> str:
         return self.species_plus.base_url + self.species_plus.download_endpoint
 
 
