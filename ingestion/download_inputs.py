@@ -19,7 +19,12 @@ from ingestion.storage import get_s3_client
 
 TRACKER_FILE = "data_version_tracker.json"
 
-SOURCES = ["CITES"]  # ajouter ici les nouvelles sources
+SOURCES = [
+    "CITES",
+    "eurostat",
+    "speciesplus",
+    "iucn",
+]  # ajouter ici les nouvelles sources
 VERSION_FOLDER = "last_version"
 METADATA_FILE = "metadata.json"
 DATA_EXTENSIONS = (
@@ -81,7 +86,7 @@ def download_file(
         return False
 
 
-# Mise à jour du tracker local avec fichiers téléchargés et etags
+# Liste les objets du bucket sous un préfixe, avec leur etag et leur taille
 def list_remote_objects(s3_client, bucket_name: str, prefix: str) -> dict:
     """List objects from Clever Cloud Cellar: {key: {"etag", "size"}}."""
 
@@ -98,7 +103,7 @@ def list_remote_objects(s3_client, bucket_name: str, prefix: str) -> dict:
     return objects
 
 
-# Retourne les fichiers distants : {relative_path: {"key", "etag", "size"}}
+# Retourne les fichiers de données d'une source : {clé du bucket: {"key", "etag", "size"}}
 def server_pipeline_inputs(s3_client, bucket_name: str, source: str) -> dict:
 
     prefix = f"{source}/{VERSION_FOLDER}/"
@@ -111,9 +116,7 @@ def server_pipeline_inputs(s3_client, bucket_name: str, source: str) -> dict:
         if not key.lower().endswith(DATA_EXTENSIONS):
             continue
 
-        relative_key = key
-
-        server_files[relative_key] = {"key": key, **info}
+        server_files[key] = {"key": key, **info}
 
     return server_files
 
@@ -207,7 +210,7 @@ def main():
         sys.exit(1)
 
     # Le tracker local est reconstruit à chaque run pour refléter l'état actuel des fichiers locaux et bucket
-    # Ne touche pas au fichiers qui ne sont pas déclarés dans SOURCES
+    # Ne touche pas aux fichiers qui ne sont pas déclarés dans SOURCES
     # Ne touche pas aux fichiers de sources vides par sécurité (cas où bucket est vide temporairement ou problème de connexion au bucket)
     new_tracker = {
         relative_path: etag
@@ -269,10 +272,31 @@ def main():
                     success_count += 1
                 else:
                     failed_files.append(relative_path)
+                    # Garde l'ancienne entrée : le fichier sera retenté (ou nettoyé) au prochain run
+                    if relative_path in local_tracker:
+                        new_tracker[relative_path] = local_tracker[relative_path]
 
-    # Files removed from the bucket: skipped for empty sources (safety net)
+    # Sources avec au moins un échec de téléchargement : pas de nettoyage ce run,
+    # pour garder l'ancienne version tant que la nouvelle n'est pas arrivée
+    failed_sources = {path.split("/", 1)[0] for path in failed_files}
+
     for source, source_files in files_by_source.items():
         if source in empty_sources:
+            continue
+
+        if source in failed_sources:
+            kept = [
+                path
+                for path in local_tracker
+                if path.startswith(f"{source}/") and path not in source_files
+            ]
+            for relative_path in kept:
+                new_tracker[relative_path] = local_tracker[relative_path]
+            if kept:
+                print(
+                    f"⏸️ {source}: cleanup postponed (download failures), "
+                    f"{len(kept)} old file(s) kept"
+                )
             continue
 
         removed, failed = remove_deleted_files(
@@ -290,7 +314,7 @@ def main():
         removed_files.extend(removed)
         failed_removals.extend(failed)
 
-        # A failed removal stays in the tracker so it is retried next run
+        # Une suppression échouée reste dans le tracker pour être retentée au prochain run
         for relative_path in failed:
             new_tracker[relative_path] = local_tracker[relative_path]
 
