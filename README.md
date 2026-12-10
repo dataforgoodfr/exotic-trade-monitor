@@ -81,11 +81,10 @@ Et dans chaque dossier :
 
 Pour charger toutes les sources de données en local, exécutez la commande suivante dans votre terminal :
 
-Les paramètres des sources (URLs, tuning) sont centralisés dans `load_source/config.yaml`.
+Les paramètres des sources (URLs, tuning) sont centralisés dans `ingestion/config.yaml`.
 Les secrets et variables d'extraction (ex : `IUCN_API_TOKEN`) se mettent dans un fichier `.env` à la racine, en copiant `.env.template` — le script IUCN le lit automatiquement
 
 ```bash
-=======
 uv run ingest
 # ou via Makefile :
 make ingest
@@ -96,9 +95,23 @@ Vous pouvez aussi ne charger qu'une ou plusieurs sources spécifiques :
 ```bash
 uv run ingest cites_with_storage
 uv run ingest eurostat
+uv run ingest eurostat_with_storage
 # ou via Makefile :
 make ingest SOURCES=cites_with_storage
 ```
+
+`uv run ingest eurostat` écrit les CSV localement. La commande
+`uv run ingest eurostat_with_storage` relance la collecte, puis publie les CSV dans
+`eurostat/last_version/` et la date de chargement dans `eurostat/metadata.json` sur
+Cellar. Une erreur de collecte empêche la publication ; une erreur d’envoi des CSV
+arrête la commande avant la mise à jour des métadonnées.
+
+La destination utilise `CELLAR_BUCKET` (par défaut `extract`, en production),
+`CELLAR_HOST` et `CELLAR_REGION`, avec les clés `CLEVER_KEY_ID` et
+`CLEVER_KEY_SECRET` du `.env` ou de l’environnement. Pour un test isolé, utiliser
+`CELLAR_BUCKET=etm-test` et les clés correspondantes.
+
+Le workflow `extract_pipeline` exécute les publications CITES puis Eurostat.
 
 ### Ajouter une nouvelle source
 
@@ -148,7 +161,8 @@ Pour ajouter une nouvelle source de données (aucune modification des workflows 
 
 ### Configuration S3 Cellar
 
-L'ingestion publie les sources sur Cellar et dbt les lit directement depuis ce stockage.
+L'ingestion publie CITES et Eurostat sur Cellar. dbt lit CITES depuis ce stockage ;
+Species+ reste lu depuis ses CSV locaux.
 
 1. Copiez `.env.template` vers `.env` à la racine du projet.
 2. Ajoutez-y les clés du stockage visé : `CLEVER_KEY_ID` et `CLEVER_KEY_SECRET` (les clés du projet sont disponibles sur le **VaultWarden** via l'[Atoll D4G](https://home.dataforgood.fr/)).
@@ -245,7 +259,6 @@ Dans un notebook SQL de l'interface, essayez :
 
 ```sql
 SELECT * FROM etm.main_raw.raw_cites LIMIT 100;
-SELECT * FROM etm.main_raw.raw_eurostat LIMIT 100;
 ```
 
 La CLI et l'extension `ui` sont téléchargées au premier lancement. L'interface
