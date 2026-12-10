@@ -1,26 +1,29 @@
 name: extract_pipeline
 
 on:
-  pull_request: # TO TEST : temporaire / ne lancer le chargement que des nouvelles sources ajoutées ??
+  pull_request:
     branches: [main]
     paths:
       - "ingestion/**"
-  push: # TO DO : ne lancer le chargement que des nouvelles sources ajoutées
+      - "tests/ingestion/**"
+      - ".github/workflows/pipeline_extract.yml"
+  push:
     branches: [main]
     paths:
       - "ingestion/**"
-  workflow_dispatch: # déclenchement manuel depuis l'onglet Actions pour le refresh de TOUTES les sources (annuel?) par l'association
+      - ".github/workflows/pipeline_extract.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   group: extract_pipeline-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  extract-and-publish:
-    name: Download inputs and publish to Cellar
+  test:
+    name: Run ingestion unit tests
     runs-on: ubuntu-latest
     env:
       UV_NO_SYNC: "1"
@@ -34,15 +37,44 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install and sync uv (test group)
+        run: |
+          pip install uv
+          uv sync --no-default-groups --group test
+
+      - name: Run pytest
+        run: uv run pytest -v
+
+  extract:
+    name: Download inputs and publish to Cellar
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      UV_NO_SYNC: "1"
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
       - name: Install and sync uv
         run: |
           pip install uv
           uv sync --no-default-groups
 
-      - name: Run ingestion scripts (download + publish to Cellar)
+      - name: Dry-run affected ingestion sources (PR check)
+        if: github.event_name == 'pull_request'
+        run: uv run ingest --published-only --changed --dry-run
+
+      - name: Run affected ingestion sources (download + publish to Cellar)
+        if: github.event_name != 'pull_request'
         env:
           CLEVER_KEY_ID: ${{ secrets.CELLAR_KEY_ID }}
           CLEVER_KEY_SECRET: ${{ secrets.CELLAR_KEY_SECRET }}
-        run: |
-          uv run ingest cites_with_storage
-          uv run ingest eurostat_with_storage
+        run: uv run ingest --published-only --changed

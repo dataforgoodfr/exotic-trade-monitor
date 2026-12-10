@@ -81,14 +81,15 @@ Et dans chaque dossier :
 
 Pour charger toutes les sources de données en local, exécutez la commande suivante dans votre terminal :
 
-Les paramètres des sources (URLs, tuning) sont centralisés dans `ingestion/config.yaml`.
-Les secrets et variables d'extraction (ex : `IUCN_API_TOKEN`) se mettent dans un fichier `.env` à la racine, en copiant `.env.template` — le script IUCN le lit automatiquement
-
 ```bash
 uv run ingest
 # ou via Makefile :
 make ingest
 ```
+
+Les paramètres des sources (URLs, tuning) sont centralisés dans `ingestion/config.yaml`.
+Les secrets et variables d'extraction (ex : `IUCN_API_TOKEN`) se mettent dans un fichier `.env` à la racine, en copiant `.env.template`.
+Le script IUCN le lit automatiquement.
 
 Vous pouvez aussi ne charger qu'une ou plusieurs sources spécifiques :
 
@@ -115,6 +116,33 @@ Le workflow `extract_pipeline` exécute les publications CITES puis Eurostat.
 
 Pour Eurostat, voir la [documentation de la collecte](ingestion/sources/eurostat/README.md) : jeux disponibles, paramètres, unités et fichiers produits.
 
+### Exécution sélective (`--changed`, `--dry-run`) et CI
+
+L'option `--changed` détecte automatiquement la base Git (`origin/HEAD` ou `origin/main` en local, événement GitHub en CI) et ne sélectionne que les sources dont le graphe d'imports statiques dans `ingestion/` est impacté :
+
+```bash
+# Exécuter uniquement les sources locales impactées par vos changements Git
+uv run ingest --changed
+# ou via Makefile :
+make ingest-changed
+
+# Simuler la sélection CI (sources publiées uniquement, sans exécuter les pipelines)
+uv run ingest --published-only --changed --dry-run
+
+# Lancer les tests unitaires Python
+make test
+```
+
+> **Limite de l'analyse statique :** les modifications de fichiers non-Python (ex. `ingestion/config.yaml`, `pyproject.toml`, `uv.lock`) ne sont pas dans le graphe d'imports AST. Pour relancer toutes les sources publiées après ce type de changement, déclenchez le workflow manuellement via `workflow_dispatch`.
+
+Comportement du workflow `.github/workflows/pipeline_extract.yml` :
+
+| Événement | Tests (`pytest`) | Exécution de `ingest` | Secrets requis |
+| --- | --- | --- | --- |
+| `pull_request` sur `main` | Oui | `--published-only --changed --dry-run` (vérification uniquement, aucun appel API) | Aucun |
+| `push` sur `main` | Oui | `--published-only --changed` (uniquement les sources publiées impactées) | `CELLAR_KEY_ID`, `CELLAR_KEY_SECRET` |
+| `workflow_dispatch` | Oui | Rafraîchissement complet de toutes les sources de `PUBLISHED_SOURCES` | `CELLAR_KEY_ID`, `CELLAR_KEY_SECRET` |
+
 ### Ajouter une nouvelle source
 
 Pour ajouter une nouvelle source de données (aucune modification des workflows GitHub Actions n'est nécessaire) :
@@ -132,18 +160,30 @@ Pour ajouter une nouvelle source de données (aucune modification des workflows 
        # Téléchargement et export des données dans OUTPUT_DIR
    ```
 
-2. **Enregistrer la source** dans `ingestion/sources/__init__.py` en l'ajoutant au dictionnaire `SOURCES` :
+2. **Enregistrer la source** dans `ingestion/sources/__init__.py` :
+   - Ajoutez-la à `DEFAULT_SOURCES` pour une source locale exécutée par `uv run ingest`.
+   - Ajoutez-la à `PUBLISHED_SOURCES` si elle publie sur Cellar et doit être déclenchée par la CI (`--published-only`).
+   - `SOURCES` combine automatiquement `DEFAULT_SOURCES` et `PUBLISHED_SOURCES` :
 
    ```python
-   from ingestion.sources import eurostat, <ma_source>
+   from ingestion.sources import cites_with_storage, eurostat, <ma_source>
 
-   SOURCES: dict[str, Callable[[], None]] = {
+   DEFAULT_SOURCES: dict[str, Callable[[], None]] = {
        "eurostat": eurostat.run,
        "<ma_source>": <ma_source>.run,
    }
+
+   PUBLISHED_SOURCES: dict[str, Callable[[], None]] = {
+       "cites_with_storage": cites_with_storage.run,
+   }
+
+   SOURCES: dict[str, Callable[[], None]] = {
+       **DEFAULT_SOURCES,
+       **PUBLISHED_SOURCES,
+   }
    ```
 
-   Elle sera automatiquement prise en compte par `uv run ingest`, `make ingest` et le pipeline CI.
+   Elle sera automatiquement prise en compte par `uv run ingest`, `make ingest` et le pipeline CI (si enregistrée dans `PUBLISHED_SOURCES`).
 
 3. **Ajouter d'éventuelles dépendances Python** (`pyproject.toml`) :
 
