@@ -1,0 +1,12 @@
+version: 2
+
+sources:
+  - name: src_eurostat_mensuel
+    description: Extraction mensuelle DS-045409 produite par uv run ingest eurostat.
+    tables:
+      - name: eurostat_mensuel_file
+        description: Fichier NC8 courant, tous pays déclarants disponibles, hors agrégats déclarants.
+        config:
+          meta:
+            # Lecture en texte pour préserver les zéros initiaux des codes NC8.
+            external_location: read_csv("{{ var('eurostat_input_path', 's3://' ~ (env_var('CELLAR_BUCKET', '') or 'extract') ~ '/eurostat/last_version') }}/commerce_eurostat_mensuel.csv", all_varchar=true)
