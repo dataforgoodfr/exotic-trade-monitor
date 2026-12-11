@@ -119,9 +119,9 @@ Les CSV sont placés dans `dbt_ETM/input_sources/eurostat/last_version/`.
 
 | Jeu | Fichier CSV | Modèle dbt |
 | --- | --- | --- |
-| `DS-045409` | `commerce_eurostat_mensuel.csv` | `raw_eurostat_mensuel` |
-| `DS-059342` | `commerce_eurostat_enlargement_nc8.csv` | `raw_eurostat_enlargement_nc8` |
-| `DS-059351` | `commerce_eurostat_irlande_nord_nc8.csv` | `raw_eurostat_irlande_nord_nc8` |
+| `DS-045409` | `commerce_eurostat_mensuel.csv` | `raw_eurostat_nc8_mensuel` |
+| `DS-059342` | `commerce_eurostat_enlargement_nc8.csv` | `raw_eurostat_nc8_elargissement_mensuel` |
+| `DS-059351` | `commerce_eurostat_irlande_nord_nc8.csv` | `raw_eurostat_nc8_irlande_nord_mensuel` |
 | `DS-059341` | `commerce_eurostat_hs6_mensuel.csv` | `raw_eurostat_hs6_mensuel` |
 
 Les fichiers conservent pays déclarant, partenaire, produit, mois, sens du flux
@@ -258,8 +258,8 @@ les quatre raw à partir des CSV collectés :
 
 ```bash
 uv run dbt build --select \
-  raw_eurostat_mensuel raw_eurostat_hs6_mensuel \
-  raw_eurostat_enlargement_nc8 raw_eurostat_irlande_nord_nc8
+  raw_eurostat_nc8_mensuel raw_eurostat_hs6_mensuel \
+  raw_eurostat_nc8_elargissement_mensuel raw_eurostat_nc8_irlande_nord_mensuel
 ```
 
 ## Sources officielles
