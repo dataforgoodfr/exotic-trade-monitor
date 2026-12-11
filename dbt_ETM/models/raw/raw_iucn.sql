@@ -1,0 +1,15 @@
+-- raw_iucn
+
+SELECT
+    iucn_scientific_name,
+    assessment_scopes,
+    categorie_uicn,
+    taxon_sis_id,
+    assessment_id,
+    CAST(assessment_date AS DATE) AS assessment_date,
+    CAST(assessment_year AS INTEGER) AS assessment_year,
+    CAST(assessment_latest AS BOOLEAN) AS assessment_latest,
+    CAST(possibly_extinct AS BOOLEAN) AS possibly_extinct,
+    CAST(possibly_extinct_in_the_wild AS BOOLEAN) AS possibly_extinct_in_the_wild,
+    CAST(source_page AS INTEGER) AS source_page
+FROM {{ source('src_iucn', 'iucn_species') }}

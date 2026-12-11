@@ -37,11 +37,24 @@ if not logger.handlers:
 
 class IucnConfig(BaseModel):
     base_url: str
+    kingdom_endpoint: str
+    kingdom: str
+    latest_only: bool
     output_file: str
     output_dir: Path
-    max_concurrency: int
-    min_interval: float
     batch_size: int
+    max_concurrency: int
+    base_interval: float
+    steady_interval: float
+    max_error_attempts: int
+    max_rate_limit_hits: int
+    request_timeout: float
+    default_retry_delay: int
+
+    @property
+    def kingdom_url(self) -> str:
+        endpoint = self.kingdom_endpoint.format(kingdom=self.kingdom)
+        return f"{self.base_url}/{endpoint}"
 
 
 class CitesConfig(BaseModel):
@@ -162,6 +175,7 @@ class Settings(BaseSettings):
     iucn_api_token: SecretStr | None = Field(
         default=None, validation_alias="IUCN_API_TOKEN"
     )
+    iucn_max_pages: int | None = Field(default=None, validation_alias="IUCN_MAX_PAGES")
     clever_key_id: SecretStr | None = Field(
         default=None, validation_alias="CLEVER_KEY_ID"
     )

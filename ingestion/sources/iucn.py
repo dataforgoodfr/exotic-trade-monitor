@@ -10,6 +10,7 @@ Notes techniques :
 """
 
 import asyncio
+import datetime
 import json
 import shutil
 import time
@@ -19,61 +20,14 @@ from typing import Any
 import httpx
 import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from ingestion import INPUT_SOURCES_DIR
+from ingestion.config import CONFIG, Settings, logger
+from ingestion.storage import upload_folder, upload_json
 
 
 # ---------------------------------------------------------
-# CONFIGURATION & MODÈLES PYDANTIC
+# MODÈLES PYDANTIC & RATE LIMITER
 # ---------------------------------------------------------
-class Settings(BaseSettings):
-    """Configuration centralisée pour l'extraction IUCN."""
-
-    # API
-    iucn_api_token: str
-    iucn_base_url: str = "https://api.iucnredlist.org/api/v4"
-    iucn_kingdom_endpoint: str = "taxa/kingdom/{kingdom}"
-    iucn_kingdom: str = "animalia"
-
-    # Extraction
-    iucn_latest_only: bool = True
-    iucn_max_pages: int | None = None
-    batch_size: int = 50
-    max_concurrency: int = 2
-
-    # Rate limiting
-    base_interval: float = 2.1
-    steady_interval: float = 6.1
-    max_error_attempts: int = 4
-    max_rate_limit_hits: int = 25
-
-    # HTTP
-    request_timeout: float = 30.0
-    default_retry_delay: int = 60
-
-    # Output
-    output_dir: Path = INPUT_SOURCES_DIR / "iucn" / "last_version"
-    output_filename: str = "iucn_species.csv"
-
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
-        extra="ignore",
-    )
-
-    @property
-    def output_file(self) -> Path:
-        """Retourne le chemin complet du fichier CSV de sortie."""
-        return self.output_dir / self.output_filename
-
-    @property
-    def kingdom_url(self) -> str:
-        """Retourne l'URL complète de l'endpoint kingdom configuré."""
-        endpoint = self.iucn_kingdom_endpoint.format(kingdom=self.iucn_kingdom)
-        return f"{self.iucn_base_url}/{endpoint}"
-
-
 class Assessment(BaseModel):
     """Modèle de validation d'une évaluation retournée par l'API IUCN v4."""
 
@@ -142,7 +96,6 @@ async def get_with_retry(
     client: httpx.AsyncClient,
     semaphore: asyncio.Semaphore,
     rate_state: RateLimiterState,
-    settings: Settings,
     url: str,
     params: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any] | None, httpx.Headers | None]:
@@ -169,31 +122,33 @@ async def get_with_retry(
                 response = await client.get(url, params=params)
             except httpx.RequestError:
                 error_attempts += 1
-                if error_attempts >= settings.max_error_attempts:
+                if error_attempts >= CONFIG.iucn.max_error_attempts:
                     raise
                 await asyncio.sleep(2**error_attempts)
                 continue
 
             if response.status_code == 429:
                 rate_limit_hits += 1
-                if rate_limit_hits >= settings.max_rate_limit_hits:
+                if rate_limit_hits >= CONFIG.iucn.max_rate_limit_hits:
                     response.raise_for_status()
                 retry_after = response.headers.get("Retry-After")
                 wait = (
                     int(retry_after)
                     if retry_after and retry_after.isdigit()
-                    else settings.default_retry_delay
+                    else CONFIG.iucn.default_retry_delay
                 )
                 target = time.perf_counter() + wait
-                if rate_state.current_interval < settings.steady_interval:
-                    rate_state.current_interval = settings.steady_interval
-                    print(
+                if rate_state.current_interval < CONFIG.iucn.steady_interval:
+                    rate_state.current_interval = CONFIG.iucn.steady_interval
+                    logger.info(
                         f"⚙️ Quota burst épuisé : passage à "
-                        f"{settings.steady_interval}s/req."
+                        f"{CONFIG.iucn.steady_interval}s/req."
                     )
                 if target > rate_state.cooldown_until:
                     rate_state.cooldown_until = target
-                    print(f"⏳ Rate limit atteint (429), pause partagée de {wait}s...")
+                    logger.warning(
+                        f"⏳ Rate limit atteint (429), pause partagée de {wait}s..."
+                    )
                 continue
 
         if response.status_code == 200:
@@ -202,7 +157,7 @@ async def get_with_retry(
             return None, response.headers
         if response.status_code >= 500:
             error_attempts += 1
-            if error_attempts < settings.max_error_attempts:
+            if error_attempts < CONFIG.iucn.max_error_attempts:
                 await asyncio.sleep(2**error_attempts)
                 continue
         response.raise_for_status()
@@ -223,20 +178,18 @@ async def fetch_kingdom_page(
     client: httpx.AsyncClient,
     semaphore: asyncio.Semaphore,
     rate_state: RateLimiterState,
-    settings: Settings,
     page: int,
 ) -> tuple[list[dict[str, Any]], httpx.Headers | None]:
     """Récupère et parse une page d'évaluations pour le règne configuré."""
     params: dict[str, Any] = {"page": page}
-    if settings.iucn_latest_only:
+    if CONFIG.iucn.latest_only:
         params["latest"] = "true"
 
     data, headers = await get_with_retry(
         client,
         semaphore,
         rate_state,
-        settings,
-        settings.kingdom_url,
+        CONFIG.iucn.kingdom_url,
         params=params,
     )
     return parse_assessments(data, page), headers
@@ -253,9 +206,23 @@ def save_dataframe(df: pd.DataFrame, target_file: Path) -> None:
     shutil.move(temp_file, target_file)
 
 
+def publish_to_storage(output_dir: Path, row_count: int) -> None:
+    """Publie le dossier local IUCN et ses métadonnées sur Cellar S3."""
+    load_date = datetime.date.today().isoformat()
+    upload_folder(output_dir, "iucn/last_version")
+    upload_json(
+        {"load_date": load_date, "row_count": row_count},
+        "iucn/metadata.json",
+    )
+
+
 async def run_extraction() -> None:
-    settings = Settings()  # type: ignore[call-arg]
-    output_file = settings.output_file
+    env_settings = Settings()
+    if env_settings.iucn_api_token is None:
+        raise ValueError("IUCN_API_TOKEN manquant dans .env ou l'environnement.")
+
+    output_dir = CONFIG.iucn_output_dir
+    output_file = output_dir / CONFIG.iucn.output_file
 
     existing_results: list[dict[str, Any]] = []
     processed_pages: set[int] = set()
@@ -266,28 +233,28 @@ async def run_extraction() -> None:
             processed_pages = set(
                 existing_df["source_page"].dropna().astype(int).unique()
             )
-            print(
+            logger.info(
                 f"♻️ Reprise détectée : {len(processed_pages)} pages déjà traitées ignorées."
             )
 
-    semaphore = asyncio.Semaphore(settings.max_concurrency)
-    rate_state = RateLimiterState(base_interval=settings.base_interval)
+    semaphore = asyncio.Semaphore(CONFIG.iucn.max_concurrency)
+    rate_state = RateLimiterState(base_interval=CONFIG.iucn.base_interval)
     headers = {
-        "Authorization": f"Bearer {settings.iucn_api_token}",
+        "Authorization": f"Bearer {env_settings.iucn_api_token.get_secret_value()}",
         "Accept": "application/json",
     }
     results = list(existing_results)
     start_time = time.perf_counter()
 
     async with httpx.AsyncClient(
-        headers=headers, timeout=settings.request_timeout
+        headers=headers, timeout=CONFIG.iucn.request_timeout
     ) as client:
         page1_rows, resp_headers = await fetch_kingdom_page(
-            client, semaphore, rate_state, settings, 1
+            client, semaphore, rate_state, 1
         )
         total_pages = int((resp_headers or {}).get("total-pages", 1))
-        if settings.iucn_max_pages is not None:
-            total_pages = min(total_pages, settings.iucn_max_pages)
+        if env_settings.iucn_max_pages is not None:
+            total_pages = min(total_pages, env_settings.iucn_max_pages)
 
         if 1 not in processed_pages:
             results.extend(page1_rows)
@@ -298,45 +265,54 @@ async def run_extraction() -> None:
             p for p in range(2, total_pages + 1) if p not in processed_pages
         ]
         total_pending = len(pending_pages)
-        print(
+        logger.info(
             f"📋 {total_pending} pages restantes sur {total_pages} "
-            f"(concurrence max : {settings.max_concurrency})."
+            f"(concurrence max : {CONFIG.iucn.max_concurrency})."
         )
 
         if total_pending == 0:
-            print("✅ Rien à mettre à jour.")
+            logger.info("✅ Rien à mettre à jour.")
             return
 
         processed_count = 0
-        for batch_start in range(0, total_pending, settings.batch_size):
-            batch_pages = pending_pages[batch_start : batch_start + settings.batch_size]
+        for batch_start in range(0, total_pending, CONFIG.iucn.batch_size):
+            batch_pages = pending_pages[
+                batch_start : batch_start + CONFIG.iucn.batch_size
+            ]
             batch_outputs = await asyncio.gather(
                 *(
-                    fetch_kingdom_page(
-                        client, semaphore, rate_state, settings, page_num
-                    )
+                    fetch_kingdom_page(client, semaphore, rate_state, page_num)
                     for page_num in batch_pages
                 )
             )
             for rows, _ in batch_outputs:
                 results.extend(rows)
 
+            processed_pages.update(batch_pages)
             processed_count += len(batch_pages)
             elapsed = time.perf_counter() - start_time
             rate = processed_count / elapsed if elapsed > 0 else 0
 
             save_dataframe(pd.DataFrame(results), output_file)
-            print(
+            logger.info(
                 f"💾 {processed_count}/{total_pending} pages traitées "
                 f"({elapsed:.1f}s écoulées, {rate:.2f} pages/s)."
             )
 
     total_time = time.perf_counter() - start_time
     file_size_kb = output_file.stat().st_size / 1024
-    print(
+    logger.info(
         f"✅ Extraction terminée en {total_time:.1f}s : {output_file} "
         f"({len(results)} lignes, {file_size_kb:.1f} Ko)."
     )
+
+    complete = (
+        env_settings.iucn_max_pages is None and len(processed_pages) >= total_pages
+    )
+    if complete:
+        publish_to_storage(output_dir, len(results))
+    else:
+        logger.info("⚠️ Extraction partielle : publication S3 ignorée.")
 
 
 def run() -> None:
