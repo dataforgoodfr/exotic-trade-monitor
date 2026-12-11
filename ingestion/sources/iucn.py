@@ -10,7 +10,6 @@ Notes techniques :
 """
 
 import asyncio
-import datetime
 import json
 import shutil
 import time
@@ -22,7 +21,6 @@ import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ingestion.config import CONFIG, Settings, logger
-from ingestion.storage import upload_folder, upload_json
 
 
 # ---------------------------------------------------------
@@ -206,17 +204,7 @@ def save_dataframe(df: pd.DataFrame, target_file: Path) -> None:
     shutil.move(temp_file, target_file)
 
 
-def publish_to_storage(output_dir: Path, row_count: int) -> None:
-    """Publie le dossier local IUCN et ses métadonnées sur Cellar S3."""
-    load_date = datetime.date.today().isoformat()
-    upload_folder(output_dir, "iucn/last_version")
-    upload_json(
-        {"load_date": load_date, "row_count": row_count},
-        "iucn/metadata.json",
-    )
-
-
-async def run_extraction() -> None:
+async def run_extraction() -> Path:
     env_settings = Settings()
     if env_settings.iucn_api_token is None:
         raise ValueError("IUCN_API_TOKEN manquant dans .env ou l'environnement.")
@@ -272,7 +260,7 @@ async def run_extraction() -> None:
 
         if total_pending == 0:
             logger.info("✅ Rien à mettre à jour.")
-            return
+            return output_dir
 
         processed_count = 0
         for batch_start in range(0, total_pending, CONFIG.iucn.batch_size):
@@ -305,19 +293,21 @@ async def run_extraction() -> None:
         f"✅ Extraction terminée en {total_time:.1f}s : {output_file} "
         f"({len(results)} lignes, {file_size_kb:.1f} Ko)."
     )
-
     complete = (
         env_settings.iucn_max_pages is None and len(processed_pages) >= total_pages
     )
-    if complete:
-        publish_to_storage(output_dir, len(results))
-    else:
-        logger.info("⚠️ Extraction partielle : publication S3 ignorée.")
+    if not complete:
+        logger.warning(
+            "⚠️ Extraction partielle (%d/%d pages).",
+            len(processed_pages),
+            total_pages,
+        )
+    return output_dir
 
 
-def run() -> None:
+def run() -> Path:
     """Point d'entrée synchrone appelé par le CLI d'ingestion."""
-    asyncio.run(run_extraction())
+    return asyncio.run(run_extraction())
 
 
 if __name__ == "__main__":
