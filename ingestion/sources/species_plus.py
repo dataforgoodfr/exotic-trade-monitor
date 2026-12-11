@@ -19,6 +19,7 @@ import io
 import json
 import logging
 import shutil
+from pathlib import Path
 
 import pandas as pd
 import requests
@@ -127,7 +128,7 @@ COLUMNS = {
 }
 
 
-def run() -> None:
+def run() -> Path:
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s"
     )
@@ -211,6 +212,7 @@ def run() -> None:
         df.to_csv(OUTPUT_DIR / f"{keys}.csv", index=False)
         logger.info("%s.csv : %s lignes", keys, len(df))
     logger.info("Export terminé : %s", OUTPUT_DIR)
+    return OUTPUT_DIR
 
 
 # Lance le chargement uniquement si le fichier est exécuté directement
