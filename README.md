@@ -91,32 +91,34 @@ Les paramètres des sources (URLs, tuning) sont centralisés dans `ingestion/con
 Les secrets et variables d'extraction (ex : `IUCN_API_TOKEN`) se mettent dans un fichier `.env` à la racine, en copiant `.env.template`.
 Le script IUCN le lit automatiquement.
 
-Vous pouvez aussi ne charger qu'une ou plusieurs sources spécifiques :
+Vous pouvez aussi ne charger qu'une ou plusieurs sources spécifiques, et publier le résultat sur Cellar avec `--publish` :
 
 ```bash
-uv run ingest cites_with_storage
+uv run ingest cites
 uv run ingest eurostat
-uv run ingest eurostat_with_storage
+uv run ingest --publish cites eurostat
 # ou via Makefile :
-make ingest SOURCES=cites_with_storage
+make ingest SOURCES=cites
+make ingest SOURCES=eurostat PUBLISH=1
 ```
 
-`uv run ingest eurostat` écrit les CSV localement. La commande
-`uv run ingest eurostat_with_storage` relance la collecte, puis publie les CSV dans
-`eurostat/last_version/` et la date de chargement dans `eurostat/metadata.json` sur
-Cellar. Une erreur de collecte empêche la publication ; une erreur d’envoi des CSV
-arrête la commande avant la mise à jour des métadonnées.
+`uv run ingest <source>` écrit les fichiers localement sans toucher à Cellar. Avec
+`--publish`, chaque source réussie est automatiquement publiée sur Cellar dans
+`<source>/last_version/` (chemin relatif à `dbt_ETM/input_sources`) et sa date de
+chargement est écrite dans `<source>/metadata.json`. Une erreur de collecte empêche la
+publication ; une erreur d’envoi des fichiers arrête la commande avant la mise à jour des
+métadonnées.
 
 La destination utilise `CELLAR_BUCKET` (par défaut `extract`, en production),
 `CELLAR_HOST` et `CELLAR_REGION`, avec les clés `CLEVER_KEY_ID` et
 `CLEVER_KEY_SECRET` du `.env` ou de l’environnement. Pour un test isolé, utiliser
 `CELLAR_BUCKET=etm-test` et les clés correspondantes.
 
-Le workflow `extract_pipeline` exécute les publications CITES puis Eurostat.
+Le workflow `extract_pipeline` publie automatiquement les sources impactées (`cites`, `eurostat`, `species_plus`, `iucn`) via `--publish --changed`.
 
 Pour Eurostat, voir la [documentation de la collecte](ingestion/sources/eurostat/README.md) : jeux disponibles, paramètres, unités et fichiers produits.
 
-### Exécution sélective (`--changed`, `--dry-run`) et CI
+### Exécution sélective (`--changed`, `--publish`, `--dry-run`) et CI
 
 L'option `--changed` détecte automatiquement la base Git (`origin/HEAD` ou `origin/main` en local, événement GitHub en CI) et ne sélectionne que les sources dont le graphe d'imports statiques dans `ingestion/` est impacté :
 
@@ -126,64 +128,61 @@ uv run ingest --changed
 # ou via Makefile :
 make ingest-changed
 
-# Simuler la sélection CI (sources publiées uniquement, sans exécuter les pipelines)
-uv run ingest --published-only --changed --dry-run
+# Simuler la sélection CI avec publication (sans appels API ni secrets requis)
+uv run ingest --publish --changed --dry-run
 
 # Lancer les tests unitaires Python
 make test
 ```
 
-> **Limite de l'analyse statique :** les modifications de fichiers non-Python (ex. `ingestion/config.yaml`, `pyproject.toml`, `uv.lock`) ne sont pas dans le graphe d'imports AST. Pour relancer toutes les sources publiées après ce type de changement, déclenchez le workflow manuellement via `workflow_dispatch`.
+> **Limite de l'analyse statique :** les modifications de fichiers non-Python (ex. `ingestion/config.yaml`, `pyproject.toml`, `uv.lock`) ainsi que `ingestion/storage.py` (désormais découplé des sources) ne figurent pas dans le graphe d'imports AST des sources. Pour relancer toutes les sources après ce type de changement, déclenchez le workflow manuellement via `workflow_dispatch`.
 
 Comportement du workflow `.github/workflows/pipeline_extract.yml` :
 
 | Événement | Tests (`pytest`) | Exécution de `ingest` | Secrets requis |
 | --- | --- | --- | --- |
-| `pull_request` sur `main` | Oui | `--published-only --changed --dry-run` (vérification uniquement, aucun appel API) | Aucun |
-| `push` sur `main` | Oui | `--published-only --changed` (uniquement les sources publiées impactées) | `CELLAR_KEY_ID`, `CELLAR_KEY_SECRET` |
-| `workflow_dispatch` | Oui | Rafraîchissement complet de toutes les sources de `PUBLISHED_SOURCES` | `CELLAR_KEY_ID`, `CELLAR_KEY_SECRET` |
+| `pull_request` sur `main` | Oui | `--publish --changed --dry-run` (vérification uniquement, aucun appel API) | Aucun |
+| `push` sur `main` | Oui | `--publish --changed` (uniquement les sources impactées) | `CELLAR_KEY_ID`, `CELLAR_KEY_SECRET`, `SPECIESPLUS_TOKEN`, `IUCN_API_TOKEN` |
+| `workflow_dispatch` | Oui | `--publish --changed` (rafraîchissement complet de toutes les sources de `SOURCES`) | `CELLAR_KEY_ID`, `CELLAR_KEY_SECRET`, `SPECIESPLUS_TOKEN`, `IUCN_API_TOKEN` |
 
 ### Ajouter une nouvelle source
 
 Pour ajouter une nouvelle source de données (aucune modification des workflows GitHub Actions n'est nécessaire) :
 
-1. **Créer le module** `ingestion/sources/<ma_source>.py` avec une fonction `run() -> None` qui écrit les fichiers téléchargés dans `INPUT_SOURCES_DIR / "<ma_source>" / "last_version"` (importé depuis `ingestion`) :
+1. **Créer le module** `ingestion/sources/<ma_source>.py` avec une fonction `run() -> Path` qui écrit les fichiers téléchargés dans `INPUT_SOURCES_DIR / "<ma_source>" / "last_version"` (importé depuis `ingestion`) et retourne ce dossier :
 
    ```python
+   from pathlib import Path
+
    from ingestion import INPUT_SOURCES_DIR
 
    OUTPUT_DIR = INPUT_SOURCES_DIR / "<ma_source>" / "last_version"
 
 
-   def run() -> None:
+   def run() -> Path:
        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
        # Téléchargement et export des données dans OUTPUT_DIR
+       return OUTPUT_DIR
    ```
 
-2. **Enregistrer la source** dans `ingestion/sources/__init__.py` :
-   - Ajoutez-la à `DEFAULT_SOURCES` pour une source locale exécutée par `uv run ingest`.
-   - Ajoutez-la à `PUBLISHED_SOURCES` si elle publie sur Cellar et doit être déclenchée par la CI (`--published-only`).
-   - `SOURCES` combine automatiquement `DEFAULT_SOURCES` et `PUBLISHED_SOURCES` :
+2. **Enregistrer la source** dans `ingestion/sources/__init__.py` dans le registre unique `SOURCES` :
 
    ```python
-   from ingestion.sources import cites_with_storage, eurostat, <ma_source>
+   from collections.abc import Callable
+   from pathlib import Path
 
-   DEFAULT_SOURCES: dict[str, Callable[[], None]] = {
+   from ingestion.sources import cites, eurostat, iucn, species_plus, <ma_source>
+
+   SOURCES: dict[str, Callable[[], Path]] = {
+       "cites": cites.run,
        "eurostat": eurostat.run,
+       "species_plus": species_plus.run,
+       "iucn": iucn.run,
        "<ma_source>": <ma_source>.run,
-   }
-
-   PUBLISHED_SOURCES: dict[str, Callable[[], None]] = {
-       "cites_with_storage": cites_with_storage.run,
-   }
-
-   SOURCES: dict[str, Callable[[], None]] = {
-       **DEFAULT_SOURCES,
-       **PUBLISHED_SOURCES,
    }
    ```
 
-   Elle sera automatiquement prise en compte par `uv run ingest`, `make ingest` et le pipeline CI (si enregistrée dans `PUBLISHED_SOURCES`).
+   Elle sera automatiquement prise en compte par `uv run ingest`, `uv run ingest --publish`, `make ingest` et le pipeline CI.
 
 3. **Ajouter d'éventuelles dépendances Python** (`pyproject.toml`) :
 
@@ -195,7 +194,9 @@ Pour ajouter une nouvelle source de données (aucune modification des workflows 
 
    ```bash
    uv run ingest <ma_source>
-   # ou :
+   # ou avec publication sur Cellar :
+   uv run ingest --publish <ma_source>
+   # ou via Makefile :
    make ingest SOURCES=<ma_source>
    ```
 

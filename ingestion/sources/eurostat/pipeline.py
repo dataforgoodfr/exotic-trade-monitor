@@ -1,6 +1,7 @@
 """Orchestration des collectes API et archives, puis export par jeu."""
 
 from datetime import datetime
+from pathlib import Path
 from time import perf_counter
 
 import pandas as pd
@@ -117,7 +118,7 @@ def run_dataset(dataset: EurostatDatasetConfig) -> None:
         raise RuntimeError(f"Aucune donnée récupérée pour {dataset.code}.")
 
 
-def run() -> None:
+def run() -> Path:
     """Extrait tous les pays de chaque jeu dans son CSV, atomique par fichier.
 
     Le HS6 commun permet les comparaisons ; le NC8 disponible apporte le détail.
@@ -126,3 +127,4 @@ def run() -> None:
     """
     for dataset in CONFIG.eurostat.datasets.values():
         run_dataset(dataset)
+    return CONFIG.eurostat_output_dir

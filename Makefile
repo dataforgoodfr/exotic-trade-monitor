@@ -2,6 +2,7 @@
 .PHONY: help install install-ingestion test ingest ingest-changed dbt-deps dbt-run dbt-test dbt-build dbt-docs dbt-check lint jupyter marimo duckdb-ui
 
 SOURCES ?=
+PUBLISH ?=
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
@@ -15,8 +16,8 @@ install-ingestion: ## Install only ingestion package dependencies
 test: ## Run Python unit tests
 	uv run pytest
 
-ingest: ## Run data ingestion (all sources, or e.g. make ingest SOURCES=cites_with_storage)
-	uv run ingest $(SOURCES)
+ingest: ## Run data ingestion (all sources, or e.g. make ingest SOURCES=cites PUBLISH=1)
+	uv run ingest $(if $(filter-out 0 false no,$(PUBLISH)),--publish) $(SOURCES)
 
 ingest-changed: ## Run only local ingestion sources affected by git changes
 	uv run ingest --changed

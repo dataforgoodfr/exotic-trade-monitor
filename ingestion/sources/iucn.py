@@ -253,7 +253,7 @@ def save_dataframe(df: pd.DataFrame, target_file: Path) -> None:
     shutil.move(temp_file, target_file)
 
 
-async def run_extraction() -> None:
+async def run_extraction() -> Path:
     settings = Settings()  # type: ignore[call-arg]
     output_file = settings.output_file
 
@@ -305,7 +305,7 @@ async def run_extraction() -> None:
 
         if total_pending == 0:
             print("✅ Rien à mettre à jour.")
-            return
+            return settings.output_dir
 
         processed_count = 0
         for batch_start in range(0, total_pending, settings.batch_size):
@@ -337,11 +337,12 @@ async def run_extraction() -> None:
         f"✅ Extraction terminée en {total_time:.1f}s : {output_file} "
         f"({len(results)} lignes, {file_size_kb:.1f} Ko)."
     )
+    return settings.output_dir
 
 
-def run() -> None:
+def run() -> Path:
     """Point d'entrée synchrone appelé par le CLI d'ingestion."""
-    asyncio.run(run_extraction())
+    return asyncio.run(run_extraction())
 
 
 if __name__ == "__main__":

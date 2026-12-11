@@ -15,6 +15,7 @@ def _write_files(root: Path, files: dict[str, str]) -> None:
 
 @pytest.fixture
 def fake_package(tmp_path: Path) -> Path:
+    """Build a synthetic package tree covering transitive, relative, cyclic, and registry imports."""
     _write_files(
         tmp_path,
         {
@@ -129,6 +130,7 @@ def test_real_ingestion_package_invariants() -> None:
         "ingestion/cli.py",
         "ingestion/changes.py",
         "ingestion/selection.py",
+        "ingestion/storage.py",
     }
 
     for name, module in source_modules.items():
@@ -139,19 +141,14 @@ def test_real_ingestion_package_invariants() -> None:
             f"{name} unexpectedly coupled to {closure & excluded_files}"
         )
 
-    assert affected_sources(source_modules, ["ingestion/storage.py"]) == [
-        "cites_with_storage",
-        "eurostat_with_storage",
-    ]
+    assert affected_sources(source_modules, ["ingestion/storage.py"]) == []
     assert affected_sources(source_modules, ["ingestion/config.py"]) == [
+        "cites",
         "eurostat",
         "species_plus",
-        "cites_with_storage",
-        "eurostat_with_storage",
     ]
     assert affected_sources(source_modules, ["ingestion/sources/eurostat/bulk.py"]) == [
         "eurostat",
-        "eurostat_with_storage",
     ]
     assert affected_sources(source_modules, ["ingestion/__init__.py"]) == list(
         SOURCES.keys()

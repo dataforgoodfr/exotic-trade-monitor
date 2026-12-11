@@ -70,11 +70,14 @@ jobs:
 
       - name: Dry-run affected ingestion sources (PR check)
         if: github.event_name == 'pull_request'
-        run: uv run ingest --published-only --changed --dry-run
+        run: uv run ingest --publish --changed --dry-run
 
+      # On manual workflow_dispatch runs, --changed resolves to a full refresh of all sources.
       - name: Run affected ingestion sources (download + publish to Cellar)
         if: github.event_name != 'pull_request'
         env:
           CLEVER_KEY_ID: ${{ secrets.CELLAR_KEY_ID }}
           CLEVER_KEY_SECRET: ${{ secrets.CELLAR_KEY_SECRET }}
-        run: uv run ingest --published-only --changed
+          SPECIESPLUS_TOKEN: ${{ secrets.SPECIESPLUS_TOKEN }}
+          IUCN_API_TOKEN: ${{ secrets.IUCN_API_TOKEN }}
+        run: uv run ingest --publish --changed

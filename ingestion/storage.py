@@ -10,15 +10,21 @@ directement par Clever Cloud en production) :
     CELLAR_HOST (sans https://), CELLAR_REGION, CELLAR_BUCKET (optionnelles)
 """
 
+import datetime
 import json
 from pathlib import Path
 
 import boto3
 from botocore.client import Config
 
-from ingestion.config import CELLAR_CONFIG, SETTINGS
+from ingestion.config import CELLAR_CONFIG, CONFIG, SETTINGS
 
 _s3_client = None
+
+
+def has_credentials() -> bool:
+    """Retourne True si les clés Cellar sont configurées."""
+    return SETTINGS.clever_key_id is not None and SETTINGS.clever_key_secret is not None
 
 
 def get_s3_client():
@@ -53,7 +59,7 @@ def upload_folder(local_dir: str | Path, source_folder: str) -> None:
     if not local_dir.is_dir():
         raise NotADirectoryError(f"Dossier introuvable : {local_dir}")
 
-    files = [p for p in local_dir.rglob("*") if p.is_file()]
+    files = sorted(p for p in local_dir.rglob("*") if p.is_file())
     if not files:
         print(f"⚠ aucun fichier dans {local_dir}, rien à uploader")
         return
@@ -77,6 +83,37 @@ def upload_json(data: dict, remote_key: str) -> None:
         Body=json.dumps(data, indent=2).encode("utf-8"),
         ContentType="application/json",
     )
+
+
+def publish(output_dir: Path, load_date: datetime.date | None = None) -> None:
+    """Publie un dossier de sortie local sur Cellar et met à jour <source>/metadata.json."""
+    resolved_dir = Path(output_dir).resolve()
+    resolved_root = CONFIG.input_sources.resolve()
+
+    if not resolved_dir.is_dir():
+        raise NotADirectoryError(f"Dossier introuvable : {output_dir}")
+
+    try:
+        relative = resolved_dir.relative_to(resolved_root)
+    except ValueError as exc:
+        raise ValueError(
+            f"Le dossier {output_dir} n'est pas dans {resolved_root}"
+        ) from exc
+
+    if len(relative.parts) < 2:
+        raise ValueError(
+            f"Le dossier à publier doit être sous <source>/<sous-dossier> : {output_dir}"
+        )
+
+    if not any(p.is_file() for p in resolved_dir.rglob("*")):
+        raise ValueError(f"Aucun fichier à publier dans {resolved_dir}")
+
+    remote_folder = relative.as_posix()
+    metadata_key = f"{relative.parts[0]}/metadata.json"
+    effective_date = (load_date or datetime.date.today()).isoformat()
+
+    upload_folder(resolved_dir, remote_folder)
+    upload_json({"load_date": effective_date}, metadata_key)
 
 
 if __name__ == "__main__":

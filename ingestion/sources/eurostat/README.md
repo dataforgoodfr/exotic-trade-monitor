@@ -240,10 +240,10 @@ Un échec d’écriture, d’archivage ou de remplacement préserve le CSV préc
 peut déjà avoir été actualisé. Il n’y a pas de reprise au dernier lot : une relance
 recommence la collecte.
 
-Le wrapper `eurostat_with_storage.py` peut ensuite publier les CSV sur Cellar.
-Il ne commence la publication qu’après réussite des quatre collectes.
+La commande `uv run ingest --publish eurostat` publie ensuite les CSV sur Cellar.
+Elle ne commence la publication qu’après réussite des quatre collectes.
 L’upload distant n’est pas transactionnel et son archivage reste à implémenter.
-La commande d’extraction seule ne publie rien.
+La commande d’extraction seule (`uv run ingest eurostat`) ne publie rien.
 
 ## Lancer et vérifier
 
