@@ -258,6 +258,10 @@ arrête la commande avant la mise à jour des métadonnées.
 | `push` sur `main` | Oui | `--published-only --changed` (uniquement les sources publiées impactées) | `CELLAR_KEY_ID`, `CELLAR_KEY_SECRET`, `IUCN_API_TOKEN` |
 | `workflow_dispatch` | Oui | Rafraîchissement complet de toutes les sources de `PUBLISHED_SOURCES` | `CELLAR_KEY_ID`, `CELLAR_KEY_SECRET`, `IUCN_API_TOKEN` |
 
+Un `push` sur `main` ne relance que les sources dont le code a changé. Pour rafraîchir
+les données sans modification de code, lancez le workflow manuellement depuis l'onglet **Actions**
+(`workflow_dispatch`). En local, `uv run ingest --published-only` rejoue toutes les sources publiées.
+
 **`dbt_pipeline`** charge les entrées Species+ avant d'exécuter dbt, puis publie la base
 `dev.duckdb` dans le bucket `duckdb` (distinct du bucket des sources).
 
