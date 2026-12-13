@@ -16,3 +16,6 @@ extended_capitalisation_policy = snake
 # AS must be explicit
 [sqlfluff:rules:aliasing.table]
 aliasing = explicit
+
+[sqlfluff:templater:jinja]
+load_macros_from_path = dbt_ETM/macros

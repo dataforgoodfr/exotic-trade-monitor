@@ -1,7 +1,7 @@
 version: 2
 
 models:
-  - name: raw_eurostat_mensuel
+  - name: raw_eurostat_nc8_mensuel
     description: >
       Commerce mensuel DS-045409 par pays déclarant, partenaire, produit NC8 et flux.
       Tous les pays déclarants disponibles sont découverts dans les métadonnées API ;

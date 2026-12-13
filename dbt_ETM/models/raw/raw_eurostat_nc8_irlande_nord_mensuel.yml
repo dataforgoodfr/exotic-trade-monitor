@@ -1,7 +1,7 @@
 version: 2
 
 models:
-  - name: raw_eurostat_irlande_nord_nc8
+  - name: raw_eurostat_nc8_irlande_nord_mensuel
     description: >
       Détail NC8 DS-059351 depuis les archives Eurostat. Filtrage sur les codes NC8
       configurés, sans reconstruction des codes masqués XX. Ce raw complète le HS6
