@@ -1,6 +1,6 @@
 resource "clevercloud_java_jar" "metabase_app" {
   biggest_flavor = "M"
-  dependencies   = ["cellar_2a836064-0dd7-4fc0-88ea-d727596691fc", "postgresql_aa6563d0-2dc6-4e77-a4ef-3fed749bb55b"]
+  dependencies   = [clevercloud_cellar.storage.id, clevercloud_postgresql.metabase_config_pg.id]
   description    = "Metabase avec connecteur DuckDb"
   environment = {
     JAVA_TOOL_OPTIONS        = "-Xmx768m"
@@ -29,6 +29,10 @@ resource "clevercloud_java_jar" "metabase_app" {
       fqdn       = "app-261ae440-b203-4f58-9831-60ebf31a82dd.cleverapps.io"
       path_begin = "/"
     },
+    {
+      fqdn       = "exotic-trade-monitor.cleverapps.io"
+      path_begin = "/"
+    }
   ]
   hooks {
     pre_build = "metabase/build.sh"
