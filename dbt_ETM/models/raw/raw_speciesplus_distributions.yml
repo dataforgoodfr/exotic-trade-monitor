@@ -3,6 +3,12 @@ version: 2
 models:
   - name: raw_speciesplus_distributions
     description: "Distributions géographiques associées aux concepts taxonomiques Species+."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - taxon_concept_id
+              - id
     columns:
       - name: taxon_concept_id
         description: "Identifiant du concept taxonomique parent."
@@ -14,6 +20,8 @@ models:
                 field: id
       - name: id
         description: "Identifiant de la distribution."
+        data_tests:
+          - not_null
       - name: iso_code2
         description: "Code ISO à deux lettres du territoire."
       - name: name

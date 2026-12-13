@@ -3,6 +3,12 @@ version: 2
 models:
   - name: raw_speciesplus_eu_decisions
     description: "Décisions européennes associées aux concepts taxonomiques Species+."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - taxon_concept_id
+              - id
     columns:
       - name: taxon_concept_id
         description: "Identifiant du concept taxonomique parent."
@@ -14,6 +20,8 @@ models:
                 field: id
       - name: id
         description: "Identifiant de la décision européenne."
+        data_tests:
+          - not_null
       - name: eu_decision_type_name
         description: "Nom du type de décision européenne."
       - name: geo_entity_iso_code2

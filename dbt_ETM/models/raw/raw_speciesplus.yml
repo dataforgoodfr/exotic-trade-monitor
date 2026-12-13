@@ -19,38 +19,71 @@ models:
         description: "Auteur et année de description du taxon."
 
       - name: rank
-        description: "Rang taxonomique du taxon."
+        description: "Rang taxonomique, sous forme de chaîne. Exemples : \"SPECIES\", \"GENUS\", \"SUBSPECIES\"."
         data_tests:
           - not_null
+          - accepted_values:
+              arguments:
+                values: ['CLASS', 'FAMILY', 'GENUS', 'KINGDOM', 'ORDER', 'PHYLUM', 'SPECIES', 'SUBFAMILY', 'SUBSPECIES', 'VARIETY']
 
       - name: name_status
-        description: "Statut du nom taxonomique dans Species+."
+        description: "Statut du nom : \"A\" accepté, \"S\" synonyme."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['A', 'S']
 
       - name: updated_at
-        description: "Date et heure de dernière mise à jour du taxon dans Species+."
+        description: "Date et heure de la dernière mise à jour."
+        data_tests:
+          - not_null
 
       - name: active
         description: "Indique si le concept taxonomique est actif."
         data_tests:
           - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
 
       - name: cites_listing
-        description: "Statut global d'inscription CITES du taxon."
+        description: "Statut CITES global. Peut contenir plusieurs annexes ou \"NC\". Exemple : \"I/II\"."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['I', 'II', 'III', 'I/II', 'I/III', 'II/III', 'NC', 'I/NC', 'II/NC', 'III/NC', 'I/II/NC', 'I/III/NC', 'II/III/NC', 'I/II/III/NC']
 
       - name: eu_listing
-        description: "Statut global d'inscription dans la réglementation de l'Union européenne."
+        description: "Statut global dans la réglementation européenne. Peut contenir plusieurs annexes ou \"NC\"."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['A', 'B', 'C', 'D', 'NC', 'A/B', 'A/C', 'A/D', 'B/C', 'B/D', 'C/D', 'A/NC', 'B/NC', 'C/NC', 'D/NC', 'A/B/NC', 'A/C/NC', 'A/D/NC', 'B/C/NC', 'B/D/NC', 'C/D/NC', 'A/B/C/NC', 'A/B/D/NC', 'A/C/D/NC', 'B/C/D/NC', 'A/B/C/D/NC', 'A/B/C/D', 'B/C/D', 'A/C/D', 'A/B/D']
 
       - name: higher_taxa_kingdom
-        description: "Règne du taxon."
+        description: "Règne du taxon : \"Animalia\" ou \"Plantae\"."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Animalia', 'Plantae']
 
       - name: higher_taxa_phylum
-        description: "Embranchement du taxon."
+        description: "Embranchement du taxon. Exemple : \"Chordata\" ou \"Arthropoda\"."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Annelida', 'Arthropoda', 'Chordata', 'Cnidaria', 'Echinodermata', 'Mollusca']
 
       - name: higher_taxa_class
-        description: "Classe du taxon."
+        description: "Classe du taxon. Exemple : \"Aves\", \"Mammalia\" ou \"Insecta\"."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Actinopteri', 'Amphibia', 'Anthozoa', 'Arachnida', 'Aves', 'Bivalvia', 'Cephalopoda', 'Coelacanthi', 'Dipneusti', 'Elasmobranchii', 'Gastropoda', 'Hirudinoidea', 'Holothuroidea', 'Hydrozoa', 'Insecta', 'Mammalia', 'Merostomata', 'Reptilia']
 
       - name: higher_taxa_order
-        description: "Ordre du taxon."
+        description: "Ordre du taxon. Exemple : \"Primates\" ou \"Passeriformes\"."
 
       - name: higher_taxa_family
-        description: "Famille du taxon."
+        description: "Famille du taxon. Exemple : \"Orchidaceae\" ou \"Psittacidae\"."

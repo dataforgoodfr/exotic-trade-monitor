@@ -3,6 +3,13 @@ version: 2
 models:
   - name: raw_speciesplus_common_names
     description: "Noms vernaculaires associés aux concepts taxonomiques Species+."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - taxon_concept_id
+              - name
+              - language
     columns:
       - name: taxon_concept_id
         description: "Identifiant du concept taxonomique parent."
@@ -14,5 +21,7 @@ models:
                 field: id
       - name: name
         description: "Nom vernaculaire."
+        data_tests:
+          - not_null
       - name: language
         description: "Langue du nom vernaculaire."
