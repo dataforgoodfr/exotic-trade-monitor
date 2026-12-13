@@ -126,9 +126,7 @@ uv run ingest species_plus
 make ingest SOURCES=eurostat
 ```
 
-`uv run ingest eurostat` écrit les CSV localement. Les variantes qui publient sur Cellar
-(`cites_with_storage`, `eurostat_with_storage`, `iucn`) sont décrites dans
-[Publications et GitHub Actions](#publications-et-github-actions).
+`uv run ingest eurostat` écrit les CSV localement.
 
 Pour Eurostat, voir la [documentation de la collecte](ingestion/sources/eurostat/README.md) : jeux disponibles, paramètres, unités et fichiers produits.
 
@@ -199,11 +197,11 @@ depuis ce stockage ; Species+ reste lu depuis ses CSV locaux.
 2. Ajoutez-y les clés du stockage visé : `CLEVER_KEY_ID` et `CLEVER_KEY_SECRET` (les clés du projet sont disponibles sur le **VaultWarden** via l'[Atoll D4G](https://home.dataforgood.fr/)).
 3. Pour un autre environnement, adaptez les paramètres suivants :
 
-   | Variable | Valeur par défaut | Utilisation |
-   | --- | --- | --- |
-   | `CELLAR_HOST` | `cellar-c2.services.clever-cloud.com` | Nom d'hôte sans `https://` ni chemin |
-   | `CELLAR_REGION` | `par` | Région S3 |
-   | `CELLAR_BUCKET` | `extract` | Bucket des sources, utilisé en écriture par l'ingestion et en lecture par dbt |
+   | Variable        | Valeur par défaut                     | Utilisation                                                                   |
+   | --------------- | ------------------------------------- | ----------------------------------------------------------------------------- |
+   | `CELLAR_HOST`   | `cellar-c2.services.clever-cloud.com` | Nom d'hôte sans `https://` ni chemin                                          |
+   | `CELLAR_REGION` | `par`                                 | Région S3                                                                     |
+   | `CELLAR_BUCKET` | `extract`                             | Bucket des sources, utilisé en écriture par l'ingestion et en lecture par dbt |
 
    Par exemple, pour le stockage de test : `CELLAR_BUCKET=etm-test`, avec les clés de ce stockage.
 
@@ -233,30 +231,30 @@ set +a
 
 Les sources de `PUBLISHED_SOURCES` collectent les données puis les publient sur Cellar :
 
-| Source | Commande | Fichiers publiés |
-| --- | --- | --- |
-| CITES | `uv run ingest cites_with_storage` | `cites/last_version/` et `cites/metadata.json` |
+| Source   | Commande                              | Fichiers publiés                                     |
+| -------- | ------------------------------------- | ---------------------------------------------------- |
+| CITES    | `uv run ingest cites_with_storage`    | `cites/last_version/` et `cites/metadata.json`       |
 | Eurostat | `uv run ingest eurostat_with_storage` | `eurostat/last_version/` et `eurostat/metadata.json` |
-| IUCN | `uv run ingest iucn` | `iucn/last_version/` et `iucn/metadata.json` |
+| IUCN     | `uv run ingest iucn`                  | `iucn/last_version/` et `iucn/metadata.json`         |
 
 Une erreur de collecte empêche la publication ; une erreur d'envoi des fichiers
 arrête la commande avant la mise à jour des métadonnées.
 
 ### Workflows GitHub Actions
 
-| Workflow | Déclencheurs | Rôle |
-| --- | --- | --- |
-| `extract_pipeline` (`pipeline_extract.yml`) | PR et push sur `main` modifiant `ingestion/**`, ou `workflow_dispatch` | Lance `pytest`, puis publie les sources impactées sur Cellar |
-| `dbt_pipeline` (`pipeline_dbt.yaml`) | PR et push sur `main` modifiant `dbt_ETM/**` | SQLFluff, `dbt run`/`test`/`docs`, puis envoi de `dev.duckdb` sur Cellar |
-| `pre-commit` (`pre-commit.yaml`) | Toute PR, et push sur `main` | Vérifie les pre-commit hooks |
+| Workflow                                    | Déclencheurs                                                           | Rôle                                                                     |
+| ------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `extract_pipeline` (`pipeline_extract.yml`) | PR et push sur `main` modifiant `ingestion/**`, ou `workflow_dispatch` | Lance `pytest`, puis publie les sources impactées sur Cellar             |
+| `dbt_pipeline` (`pipeline_dbt.yaml`)        | PR et push sur `main` modifiant `dbt_ETM/**`                           | SQLFluff, `dbt run`/`test`/`docs`, puis envoi de `dev.duckdb` sur Cellar |
+| `pre-commit` (`pre-commit.yaml`)            | Toute PR, et push sur `main`                                           | Vérifie les pre-commit hooks                                             |
 
 **`extract_pipeline`** exécute les publications CITES, Eurostat puis IUCN :
 
-| Événement | Tests (`pytest`) | Exécution de `ingest` | Secrets requis |
-| --- | --- | --- | --- |
-| `pull_request` sur `main` | Oui | `--published-only --changed --dry-run` (vérification uniquement, aucun appel API) | Aucun |
-| `push` sur `main` | Oui | `--published-only --changed` (uniquement les sources publiées impactées) | `CELLAR_KEY_ID`, `CELLAR_KEY_SECRET`, `IUCN_API_TOKEN` |
-| `workflow_dispatch` | Oui | Rafraîchissement complet de toutes les sources de `PUBLISHED_SOURCES` | `CELLAR_KEY_ID`, `CELLAR_KEY_SECRET`, `IUCN_API_TOKEN` |
+| Événement                 | Tests (`pytest`) | Exécution de `ingest`                                                             | Secrets requis                                         |
+| ------------------------- | ---------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `pull_request` sur `main` | Oui              | `--published-only --changed --dry-run` (vérification uniquement, aucun appel API) | Aucun                                                  |
+| `push` sur `main`         | Oui              | `--published-only --changed` (uniquement les sources publiées impactées)          | `CELLAR_KEY_ID`, `CELLAR_KEY_SECRET`, `IUCN_API_TOKEN` |
+| `workflow_dispatch`       | Oui              | Rafraîchissement complet de toutes les sources de `PUBLISHED_SOURCES`             | `CELLAR_KEY_ID`, `CELLAR_KEY_SECRET`, `IUCN_API_TOKEN` |
 
 Un `push` sur `main` ne relance que les sources dont le code a changé. Pour rafraîchir
 les données sans modification de code, lancez le workflow manuellement depuis l'onglet **Actions**
