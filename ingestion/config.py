@@ -111,7 +111,7 @@ class CellarConfig(BaseModel):
     endpoint_url: str
     region: str
     bucket: str
-
+    archive_max_versions: int
 
 class LoadConfig(BaseModel):
     """Contenu validé de ingestion/config.yaml."""
@@ -200,4 +200,5 @@ CELLAR_CONFIG = CellarConfig(
     ),
     region=SETTINGS.cellar_region or CONFIG.cellar.region,
     bucket=SETTINGS.cellar_bucket or CONFIG.cellar.bucket,
+    archive_max_versions=CONFIG.cellar.archive_max_versions,
 )
