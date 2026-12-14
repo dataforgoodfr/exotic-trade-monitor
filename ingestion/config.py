@@ -113,6 +113,7 @@ class CellarConfig(BaseModel):
     bucket: str
     archive_max_versions: int
 
+
 class LoadConfig(BaseModel):
     """Contenu validé de ingestion/config.yaml."""
 

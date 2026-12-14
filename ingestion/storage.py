@@ -78,6 +78,7 @@ def upload_json(data: dict, remote_key: str) -> None:
         ContentType="application/json",
     )
 
+
 def archive_old_versions(source_prefix: str) -> None:
     s3 = get_s3_client()
     bucket = CELLAR_CONFIG.bucket
@@ -85,11 +86,13 @@ def archive_old_versions(source_prefix: str) -> None:
     resp = s3.list_objects_v2(Bucket=bucket, Prefix=f"{source_prefix}/last_version/")
     keys_to_archive = [o.get("Key", None) for o in resp.get("Contents", [])]
     if keys_to_archive:
-        obj = s3.get_object(Bucket=bucket, Key=f"{source_prefix}/metadata.json")  
-        raw = obj["Body"].read()                                              
+        obj = s3.get_object(Bucket=bucket, Key=f"{source_prefix}/metadata.json")
+        raw = obj["Body"].read()
         data = json.loads(raw)
-        date_str = data.get("load_date") 
-        print(f"Archiving {len(keys_to_archive)} objects from {source_prefix}/last_version to {source_prefix}/archive/{date_str}")
+        date_str = data.get("load_date")
+        print(
+            f"Archiving {len(keys_to_archive)} objects from {source_prefix}/last_version to {source_prefix}/archive/{date_str}"
+        )
         for key in keys_to_archive:
             new_key = key.replace("last_version", f"archive/{date_str}")
             s3.copy({"Bucket": bucket, "Key": key}, bucket, new_key)
@@ -99,13 +102,18 @@ def archive_old_versions(source_prefix: str) -> None:
     else:
         print(f"Nothing to archive in {source_prefix}")
     resp = s3.list_objects_v2(Bucket=bucket, Prefix=f"{source_prefix}/archive/")
-    dates = [o.get("Key", None).split("/")[-2] if o.get("Key", None) else None for o in resp.get("Contents", [])]
-    dates_sorted=sorted(list(set(dates)))
+    dates = [
+        o.get("Key", None).split("/")[-2] if o.get("Key", None) else None
+        for o in resp.get("Contents", [])
+    ]
+    dates_sorted = sorted(set(dates))
     # enlever les anciennes versions si on a plus de CELLAR_CONFIG.archive_max_versions
     to_keep = CELLAR_CONFIG.archive_max_versions
     if len(dates_sorted) > to_keep:
         dates_to_delete = dates_sorted[:-to_keep]
-        print(f"Deleting {len(dates_to_delete)} old archived versions for {source_prefix}: {dates_to_delete}")
+        print(
+            f"Deleting {len(dates_to_delete)} old archived versions for {source_prefix}: {dates_to_delete}"
+        )
         for date in dates_to_delete:
             prefix = f"{source_prefix}/archive/{date}/"
             resp = s3.list_objects_v2(Bucket=bucket, Prefix=prefix)
@@ -114,6 +122,7 @@ def archive_old_versions(source_prefix: str) -> None:
                 delete_objects = {"Objects": [{"Key": key} for key in keys_to_delete]}
                 s3.delete_objects(Bucket=bucket, Delete=delete_objects)
                 print(f"Deleted {len(keys_to_delete)} objects under prefix {prefix}")
+
 
 if __name__ == "__main__":
     client = get_s3_client()
