@@ -37,11 +37,24 @@ if not logger.handlers:
 
 class IucnConfig(BaseModel):
     base_url: str
+    kingdom_endpoint: str
+    kingdom: str
+    latest_only: bool
     output_file: str
     output_dir: Path
-    max_concurrency: int
-    min_interval: float
     batch_size: int
+    max_concurrency: int
+    base_interval: float
+    steady_interval: float
+    max_error_attempts: int
+    max_rate_limit_hits: int
+    request_timeout: float
+    default_retry_delay: int
+
+    @property
+    def kingdom_url(self) -> str:
+        endpoint = self.kingdom_endpoint.format(kingdom=self.kingdom)
+        return f"{self.base_url}/{endpoint}"
 
 
 class CitesConfig(BaseModel):
@@ -49,16 +62,47 @@ class CitesConfig(BaseModel):
     output_dir: Path
 
 
+class EurostatDatasetConfig(BaseModel):
+    """Paramètres d’un jeu Eurostat et correspondance des mesures CSV."""
+
+    code: str
+    product_digits: int
+    measures: dict[str, str]
+    filename: str
+    supplementary_units: bool = False
+    bulk_directory: str = ""
+    bulk_prefix: str = ""
+
+
 class EurostatConfig(BaseModel):
-    base_url: str
-    reporter: str
+    """Paramètres de collecte Eurostat chargés depuis config.yaml."""
+
+    # TODO: valider les codes NC8, les flux et les bornes.
+    # TODO: vérifier la compatibilité de la fréquence avec les archives mensuelles.
+    api_root: str
+    files_url: str
+    reference_url: str
+    bulk_root: str
     products: list[str]
     flows: list[str]
     freq: str
-    time: list[str]
-    indicator: str
+    start_year: int
     output_dir: Path
-    output_file: str
+    timeout_seconds: float
+    max_attempts: int
+    retryable_statuses: list[int]
+    datasets: dict[str, EurostatDatasetConfig] = Field(min_length=1)
+
+    @field_validator("datasets", mode="after")
+    @classmethod
+    def _validate_dataset_filenames(
+        _cls, value: dict[str, EurostatDatasetConfig]
+    ) -> dict[str, EurostatDatasetConfig]:
+        """Empêche un jeu de remplacer le fichier d’un autre jeu."""
+        filenames = [dataset.filename for dataset in value.values()]
+        if len(filenames) != len(set(filenames)):
+            raise ValueError("Chaque jeu Eurostat doit avoir un filename distinct.")
+        return value
 
 
 class CellarConfig(BaseModel):
@@ -131,6 +175,7 @@ class Settings(BaseSettings):
     iucn_api_token: SecretStr | None = Field(
         default=None, validation_alias="IUCN_API_TOKEN"
     )
+    iucn_max_pages: int | None = Field(default=None, validation_alias="IUCN_MAX_PAGES")
     clever_key_id: SecretStr | None = Field(
         default=None, validation_alias="CLEVER_KEY_ID"
     )

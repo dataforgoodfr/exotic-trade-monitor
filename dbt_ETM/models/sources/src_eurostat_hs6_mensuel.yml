@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: src_eurostat_hs6_mensuel
+    description: Extraction mensuelle DS-059341 produite par uv run ingest eurostat.
+    tables:
+      - name: eurostat_hs6_mensuel_file
+        description: Fichier HS6 courant, tous pays déclarants disponibles, hors agrégats déclarants.
+        config:
+          meta:
+            external_location: read_csv("{{ var('eurostat_input_path', 's3://' ~ (env_var('CELLAR_BUCKET', '') or 'extract') ~ '/eurostat/last_version') }}/commerce_eurostat_hs6_mensuel.csv", all_varchar=true)

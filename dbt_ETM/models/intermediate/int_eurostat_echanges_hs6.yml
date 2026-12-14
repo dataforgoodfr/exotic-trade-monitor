@@ -1,0 +1,283 @@
+version: 2
+models:
+- name: int_eurostat_echanges_hs6
+  description: 'Échanges mensuels HS6 DS-059341. Grain : source, déclarant, partenaire, produit, mois et flux. Ne
+    pas additionner au NC8 ; certains HS6 ont un périmètre plus large.'
+  columns:
+  - name: source_dataset
+    description: Jeu Eurostat d’origine ; les sources sont conservées sans déduplication implicite.
+    data_tests:
+    - not_null
+    - accepted_values:
+        arguments:
+          values:
+          - DS-059341
+  - name: declarant_code
+    description: Code du pays déclarant fourni par Eurostat.
+    data_tests:
+    - not_null
+  - name: declarant
+    description: Libellé du déclarant ; NULL lorsque seule sa codification est fournie.
+  - name: partenaire
+    description: Libellé partenaire du jeu API ; NULL dans les archives. Peut désigner un agrégat.
+    data_tests:
+    - not_null
+  - name: product_code
+    description: Code produit en texte avec ses zéros initiaux.
+    data_tests:
+    - not_null
+    - dbt_utils.expression_is_true:
+        arguments:
+          expression: ~ '^[0-9]{6}$'
+  - name: product
+    description: Libellé du produit ; NULL lorsque la source fournit uniquement le code.
+  - name: flow_code
+    description: 'Sens de la déclaration : 1 = importation, 2 = exportation.'
+    data_tests:
+    - not_null
+    - accepted_values:
+        arguments:
+          values:
+          - '1'
+          - '2'
+  - name: mois
+    description: Premier jour du mois observé ; NULL si la conversion de time_period échoue.
+    data_tests:
+    - not_null
+  - name: pays_importateur
+    description: Libellé du déclarant pour une importation, du partenaire pour une exportation ; peut être NULL
+      ou un agrégat.
+  - name: pays_exportateur
+    description: Libellé du partenaire pour une importation, du déclarant pour une exportation ; peut être NULL
+      ou un agrégat.
+  - name: pays_importateur_code
+    description: Code connu de l’importateur selon le flux. Peut aussi être renseigné pour une exportation miroir
+      dans les archives.
+  - name: pays_exportateur_code
+    description: Code connu de l’exportateur selon le flux. Peut désigner une catégorie partenaire spéciale.
+  - name: valeur_en_euros
+    description: Valeur en euros, sans conversion ni remplacement des valeurs absentes.
+  - name: quantite_en_kg
+    description: 'Masse en kg. DS-045409 : multiplication par 100 et arrondi au kg ; archives et HS6 : kg conservés
+      sans arrondi.'
+  - name: niveau_partenaire
+    description: Niveau à choisir avant toute somme ; non_classe déclenche le test des catégories autorisées.
+    data_tests:
+    - not_null
+    - accepted_values:
+        arguments:
+          values:
+          - pays_ou_territoire
+          - monde
+          - agregat_ue
+          - agregat_zone_euro
+          - categorie_speciale
+  - name: annee
+    description: Année extraite du mois observé.
+  - name: declarant_dans_ue
+    description: Appartenance UE reprise de pays_dans_ue pour les jeux API ; NULL dans les archives qui ne fournissent
+      pas ce champ.
+  - name: api_updated
+    description: Mise à jour annoncée par l’API ; NULL dans les archives.
+  - name: extracted_at
+    description: Date et heure de collecte, conservées depuis le raw.
+  data_tests:
+  - dbt_utils.unique_combination_of_columns:
+      arguments:
+        combination_of_columns:
+        - source_dataset
+        - declarant_code
+        - partenaire
+        - product_code
+        - mois
+        - flow_code
+unit_tests:
+- name: hs6_roles_miroirs_niveaux_et_masses
+  model: int_eurostat_echanges_hs6
+  given:
+  - input: ref('raw_eurostat_hs6_mensuel')
+    rows:
+    - reporter_code: FR
+      reporter: France
+      partner: Espagne
+      product_code: '010620'
+      product: Reptiles vivants
+      flow_code: '1'
+      time_period: 2024-01
+      valeur_en_euros: 0
+      pays_dans_ue: true
+      api_updated: '2026-01-01T00:00:00Z'
+      extracted_at: '2026-01-02 00:00:00'
+      quantite_en_kg: 0.07
+    - reporter_code: FR
+      reporter: France
+      partner: Espagne
+      product_code: '010620'
+      product: Reptiles vivants
+      flow_code: '2'
+      time_period: 2024-01
+      valeur_en_euros: 0
+      pays_dans_ue: true
+      api_updated: '2026-01-01T00:00:00Z'
+      extracted_at: '2026-01-02 00:00:00'
+      quantite_en_kg: 0
+    - reporter_code: ES
+      reporter: Espagne
+      partner: France
+      product_code: '010620'
+      product: Reptiles vivants
+      flow_code: '2'
+      time_period: 2024-01
+      valeur_en_euros: 0
+      pays_dans_ue: true
+      api_updated: '2026-01-01T00:00:00Z'
+      extracted_at: '2026-01-02 00:00:00'
+      quantite_en_kg: null
+    - reporter_code: FR
+      reporter: France
+      partner: Tous les pays du monde
+      product_code: '010620'
+      product: Reptiles vivants
+      flow_code: '1'
+      time_period: 2024-01
+      valeur_en_euros: 0
+      pays_dans_ue: true
+      api_updated: '2026-01-01T00:00:00Z'
+      extracted_at: '2026-01-02 00:00:00'
+      quantite_en_kg: 1
+    - reporter_code: FR
+      reporter: France
+      partner: Intra-UE27 (à partir de 2020)
+      product_code: '010620'
+      product: Reptiles vivants
+      flow_code: '1'
+      time_period: 2024-01
+      valeur_en_euros: 0
+      pays_dans_ue: true
+      api_updated: '2026-01-01T00:00:00Z'
+      extracted_at: '2026-01-02 00:00:00'
+      quantite_en_kg: 1
+    - reporter_code: FR
+      reporter: France
+      partner: Extra-zone euro
+      product_code: '010620'
+      product: Reptiles vivants
+      flow_code: '1'
+      time_period: 2024-01
+      valeur_en_euros: 0
+      pays_dans_ue: true
+      api_updated: '2026-01-01T00:00:00Z'
+      extracted_at: '2026-01-02 00:00:00'
+      quantite_en_kg: 1
+    - reporter_code: FR
+      reporter: France
+      partner: Pays et territoires non déterminés dans le cadre des échanges intra-UE
+      product_code: '010620'
+      product: Reptiles vivants
+      flow_code: '1'
+      time_period: 2024-01
+      valeur_en_euros: 0
+      pays_dans_ue: true
+      api_updated: '2026-01-01T00:00:00Z'
+      extracted_at: '2026-01-02 00:00:00'
+      quantite_en_kg: 1
+  expect:
+    rows:
+    - declarant_code: FR
+      partenaire: Espagne
+      flow_code: '1'
+      product_code: '010620'
+      mois: '2024-01-01'
+      annee: 2024
+      pays_importateur: France
+      pays_exportateur: Espagne
+      pays_importateur_code: FR
+      pays_exportateur_code: null
+      niveau_partenaire: pays_ou_territoire
+      valeur_en_euros: 0
+      quantite_en_kg: 0.07
+      declarant_dans_ue: true
+    - declarant_code: FR
+      partenaire: Espagne
+      flow_code: '2'
+      product_code: '010620'
+      mois: '2024-01-01'
+      annee: 2024
+      pays_importateur: Espagne
+      pays_exportateur: France
+      pays_importateur_code: null
+      pays_exportateur_code: FR
+      niveau_partenaire: pays_ou_territoire
+      valeur_en_euros: 0
+      quantite_en_kg: 0
+      declarant_dans_ue: true
+    - declarant_code: ES
+      partenaire: France
+      flow_code: '2'
+      product_code: '010620'
+      mois: '2024-01-01'
+      annee: 2024
+      pays_importateur: France
+      pays_exportateur: Espagne
+      pays_importateur_code: null
+      pays_exportateur_code: ES
+      niveau_partenaire: pays_ou_territoire
+      valeur_en_euros: 0
+      quantite_en_kg: null
+      declarant_dans_ue: true
+    - declarant_code: FR
+      partenaire: Tous les pays du monde
+      flow_code: '1'
+      product_code: '010620'
+      mois: '2024-01-01'
+      annee: 2024
+      pays_importateur: France
+      pays_exportateur: Tous les pays du monde
+      pays_importateur_code: FR
+      pays_exportateur_code: null
+      niveau_partenaire: monde
+      valeur_en_euros: 0
+      quantite_en_kg: 1
+      declarant_dans_ue: true
+    - declarant_code: FR
+      partenaire: Intra-UE27 (à partir de 2020)
+      flow_code: '1'
+      product_code: '010620'
+      mois: '2024-01-01'
+      annee: 2024
+      pays_importateur: France
+      pays_exportateur: Intra-UE27 (à partir de 2020)
+      pays_importateur_code: FR
+      pays_exportateur_code: null
+      niveau_partenaire: agregat_ue
+      valeur_en_euros: 0
+      quantite_en_kg: 1
+      declarant_dans_ue: true
+    - declarant_code: FR
+      partenaire: Extra-zone euro
+      flow_code: '1'
+      product_code: '010620'
+      mois: '2024-01-01'
+      annee: 2024
+      pays_importateur: France
+      pays_exportateur: Extra-zone euro
+      pays_importateur_code: FR
+      pays_exportateur_code: null
+      niveau_partenaire: agregat_zone_euro
+      valeur_en_euros: 0
+      quantite_en_kg: 1
+      declarant_dans_ue: true
+    - declarant_code: FR
+      partenaire: Pays et territoires non déterminés dans le cadre des échanges intra-UE
+      flow_code: '1'
+      product_code: '010620'
+      mois: '2024-01-01'
+      annee: 2024
+      pays_importateur: France
+      pays_exportateur: Pays et territoires non déterminés dans le cadre des échanges intra-UE
+      pays_importateur_code: FR
+      pays_exportateur_code: null
+      niveau_partenaire: categorie_speciale
+      valeur_en_euros: 0
+      quantite_en_kg: 1
+      declarant_dans_ue: true

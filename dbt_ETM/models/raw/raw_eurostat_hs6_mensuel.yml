@@ -1,0 +1,78 @@
+version: 2
+models:
+- name: raw_eurostat_hs6_mensuel
+  description: 'Commerce mensuel DS-059341, tous pays déclarants disponibles (UE et hors UE), partenaires
+    mondiaux, produits HS6 et flux. Agrégats déclarants exclus, agrégats partenaires conservés. Recouvre
+    partiellement DS-045409 : ne pas additionner les deux raw. Les codes HS6 peuvent couvrir davantage
+    de produits que les codes NC8 ciblés. Unités vérifiées : https://ec.europa.eu/eurostat/cache/metadata/en/ext_go_detail_sims.htm
+    (§4).'
+  data_tests:
+  - dbt_utils.expression_is_true:
+      arguments:
+        expression: valeur_en_euros IS NOT NULL OR quantite_en_kg IS NOT NULL
+  - dbt_utils.unique_combination_of_columns:
+      arguments:
+        combination_of_columns:
+        - reporter_code
+        - partner
+        - product_code
+        - flow_code
+        - time_period
+  columns:
+  - name: frequence
+    description: Fréquence mensuelle de l'extraction.
+    data_tests:
+    - not_null
+    - accepted_values:
+        arguments:
+          values:
+          - Monthly
+  - name: reporter_code
+    description: Code Eurostat du pays déclarant.
+    data_tests:
+    - not_null
+  - name: reporter
+    description: Libellé du pays déclarant fourni par Eurostat.
+  - name: partner
+    description: Libellé du partenaire, pays ou agrégat géographique.
+    data_tests:
+    - not_null
+  - name: product_code
+    description: Code HS6 en texte avec zéros initiaux ; catégorie potentiellement plus large que le NC8
+      correspondant.
+    data_tests:
+    - not_null
+    - dbt_utils.expression_is_true:
+        arguments:
+          expression: ~ '^[0-9]{6}$'
+  - name: product
+    description: Libellé du produit fourni par Eurostat.
+  - name: flow_code
+    description: 'Code du flux : 1 pour les importations, 2 pour les exportations.'
+    data_tests:
+    - not_null
+    - accepted_values:
+        arguments:
+          values:
+          - '1'
+          - '2'
+  - name: flow
+    description: Libellé du flux fourni par Eurostat.
+  - name: time_period
+    description: Mois de référence au format AAAA-MM.
+    data_tests:
+    - not_null
+    - dbt_utils.expression_is_true:
+        arguments:
+          expression: ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'
+  - name: valeur_en_euros
+    description: Valeur commerciale en euros (VALUE_EUR), sans facteur 1 000 ; nulle si absente, zéros
+      conservés.
+  - name: quantite_en_kg
+    description: Masse nette en kg (QUANTITY_KG), sans conversion ; nulle si absente.
+  - name: pays_dans_ue
+    description: Appartenance du pays déclarant à l'UE pour le mois considéré, calculée par l'ingestion.
+  - name: api_updated
+    description: Date de mise à jour annoncée par Eurostat, avec fuseau horaire.
+  - name: extracted_at
+    description: Date et heure d'extraction enregistrées par l'ingestion.
