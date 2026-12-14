@@ -135,13 +135,15 @@ make test
 
 > **Limite de l'analyse statique :** les modifications de fichiers non-Python (ex. `ingestion/config.yaml`, `pyproject.toml`, `uv.lock`) ne sont pas dans le graphe d'imports AST. Pour relancer toutes les sources publiées après ce type de changement, déclenchez le workflow manuellement via `workflow_dispatch`.
 
-Comportement du workflow `.github/workflows/pipeline_extract.yml` :
+Les contrôles qualité (`pre-commit`) et les tests unitaires (`pytest`) tournent dans `.github/workflows/ci.yaml` sur chaque `pull_request` et `push` sur `main`.
 
-| Événement | Tests (`pytest`) | Exécution de `ingest` | Secrets requis |
-| --- | --- | --- | --- |
-| `pull_request` sur `main` | Oui | `--published-only --changed --dry-run` (vérification uniquement, aucun appel API) | Aucun |
-| `push` sur `main` | Oui | `--published-only --changed` (uniquement les sources publiées impactées) | `CELLAR_KEY_ID`, `CELLAR_KEY_SECRET`, `IUCN_API_TOKEN` |
-| `workflow_dispatch` | Oui | Rafraîchissement complet de toutes les sources de `PUBLISHED_SOURCES` | `CELLAR_KEY_ID`, `CELLAR_KEY_SECRET`, `IUCN_API_TOKEN` |
+Comportement du workflow `.github/workflows/pipeline_extract.yaml` :
+
+| Événement | Exécution de `ingest` | Secrets requis |
+| --- | --- | --- |
+| `pull_request` sur `main` ou `workflow_dispatch` hors `main` | `--published-only --changed --dry-run` (vérification uniquement, aucun appel API) | Aucun |
+| `push` sur `main` | `--published-only --changed` (uniquement les sources publiées impactées) | `CELLAR_KEY_ID`, `CELLAR_KEY_SECRET`, `IUCN_API_TOKEN` |
+| `workflow_dispatch` sur `main` | Rafraîchissement complet de toutes les sources de `PUBLISHED_SOURCES` | `CELLAR_KEY_ID`, `CELLAR_KEY_SECRET`, `IUCN_API_TOKEN` |
 
 ### Ajouter une nouvelle source
 
