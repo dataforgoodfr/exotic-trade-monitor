@@ -93,8 +93,13 @@ def main(
         click.echo(f"=== Running ingestion: {name} ===")
         output_dir = SOURCES[name]()
         if publish:
-            click.echo(f"=== Publishing to Cellar: {name} ({output_dir}) ===")
-            storage.publish(output_dir)
+            if output_dir is None:
+                click.echo(
+                    f"=== Skipping Cellar publish: {name} (no publishable output) ==="
+                )
+            else:
+                click.echo(f"=== Publishing to Cellar: {name} ({output_dir}) ===")
+                storage.publish(output_dir)
 
 
 if __name__ == "__main__":

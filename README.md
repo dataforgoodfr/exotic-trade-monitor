@@ -158,7 +158,7 @@ Pour ajouter une nouvelle source de données (aucune modification des workflows 
 
    from ingestion.sources import cites, eurostat, iucn, species_plus, <ma_source>
 
-   SOURCES: dict[str, Callable[[], Path]] = {
+   SOURCES: dict[str, Callable[[], Path | None]] = {
        "cites": cites.run,
        "eurostat": eurostat.run,
        "species_plus": species_plus.run,

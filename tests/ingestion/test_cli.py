@@ -70,6 +70,26 @@ def test_cli_explicit_sources_with_publish(
     ]
 
 
+def test_cli_publish_skips_when_source_returns_none(
+    tmp_path: Path,
+    fake_sources: tuple[list[str], list[Path]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls, published = fake_sources
+
+    def _skip_iucn() -> None:
+        calls.append("iucn")
+
+    _skip_iucn.__module__ = "ingestion.sources.iucn"
+    monkeypatch.setitem(cli.SOURCES, "iucn", _skip_iucn)
+
+    result = CliRunner().invoke(cli.main, ["--publish", "cites", "iucn"])
+    assert result.exit_code == 0
+    assert calls == ["cites", "iucn"]
+    assert published == [tmp_path / "cites" / "last_version"]
+    assert "Skipping Cellar publish: iucn (no publishable output)" in result.output
+
+
 def test_cli_publish_fails_fast_without_credentials(
     fake_sources: tuple[list[str], list[Path]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
