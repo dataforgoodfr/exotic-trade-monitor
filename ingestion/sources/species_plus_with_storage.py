@@ -122,13 +122,6 @@ def run() -> None:
     )
     OUTPUT_DIR.parent.mkdir(parents=True, exist_ok=True)
 
-    # Déplace le fichier temporairement
-    if OUTPUT_DIR.exists():
-        if OUTPUT_DIR_TEMP.exists():
-            shutil.rmtree(OUTPUT_DIR_TEMP)
-        shutil.move(OUTPUT_DIR, OUTPUT_DIR_TEMP)
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-
     logger.info("Vérifie si le token existe")
     token = SETTINGS.speciesplus_token
     if token is None:
@@ -211,6 +204,13 @@ def run() -> None:
                     value.extend(to_add)
             # Le reste du taxon va dans la table principale
             tables["tb_taxon_concepts"].append(taxon)
+
+    # Remplace les anciens CSV seulement après le téléchargement et le parsing.
+    if OUTPUT_DIR.exists():
+        if OUTPUT_DIR_TEMP.exists():
+            shutil.rmtree(OUTPUT_DIR_TEMP)
+        shutil.move(OUTPUT_DIR, OUTPUT_DIR_TEMP)
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     for keys, value in tables.items():
         # json_normalize transforme les dictionnaires imbriqués en colonnes : {"a": {"b": 1}} -> a_b
