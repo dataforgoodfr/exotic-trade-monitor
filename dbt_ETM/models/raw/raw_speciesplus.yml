@@ -62,7 +62,7 @@ models:
         data_tests:
         - dbt_utils.expression_is_true:
             arguments:
-              expression: "IS NULL OR trim(cites_listing) = '' OR regexp_matches(cites_listing, '^(I|II|III|NC)(/(I|II|III|NC))*$')"
+              expression: "IS NULL OR regexp_matches(cites_listing, '^(I|II|III|NC)(/(I|II|III|NC))*$')"
 
       - name: eu_listing
         description: "le statut d'inscription de l'espèce dans les différentes annexes
