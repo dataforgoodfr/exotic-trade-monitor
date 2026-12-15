@@ -134,7 +134,7 @@ Pour Eurostat, voir la [documentation de la collecte](ingestion/sources/eurostat
 
 Pour ajouter une nouvelle source de données (aucune modification des workflows GitHub Actions n'est nécessaire) :
 
-1. **Créer le module** `ingestion/sources/<ma_source>.py` avec une fonction `run() -> Path` qui écrit les fichiers téléchargés dans `INPUT_SOURCES_DIR / "<ma_source>" / "last_version"` (importé depuis `ingestion`) et retourne ce dossier :
+1. **Créer le module** `ingestion/sources/<ma_source>.py` avec une fonction `run() -> Path | None` qui écrit les fichiers téléchargés dans `INPUT_SOURCES_DIR / "<ma_source>" / "last_version"` (importé depuis `ingestion`) et retourne ce dossier (ou `None` si rien ne doit être publié sur Cellar, ex. extraction partielle ou déjà à jour) :
 
    ```python
    from pathlib import Path
