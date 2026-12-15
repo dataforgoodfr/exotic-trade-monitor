@@ -204,7 +204,7 @@ def save_dataframe(df: pd.DataFrame, target_file: Path) -> None:
     shutil.move(temp_file, target_file)
 
 
-async def run_extraction() -> Path:
+async def run_extraction() -> Path | None:
     env_settings = Settings()
     if env_settings.iucn_api_token is None:
         raise ValueError("IUCN_API_TOKEN manquant dans .env ou l'environnement.")
@@ -260,7 +260,7 @@ async def run_extraction() -> Path:
 
         if total_pending == 0:
             logger.info("✅ Rien à mettre à jour.")
-            return output_dir
+            return None
 
         processed_count = 0
         for batch_start in range(0, total_pending, CONFIG.iucn.batch_size):
@@ -298,14 +298,15 @@ async def run_extraction() -> Path:
     )
     if not complete:
         logger.warning(
-            "⚠️ Extraction partielle (%d/%d pages).",
+            "⚠️ Extraction partielle (%d/%d pages) : publication ignorée.",
             len(processed_pages),
             total_pages,
         )
+        return None
     return output_dir
 
 
-def run() -> Path:
+def run() -> Path | None:
     """Point d'entrée synchrone appelé par le CLI d'ingestion."""
     return asyncio.run(run_extraction())
 

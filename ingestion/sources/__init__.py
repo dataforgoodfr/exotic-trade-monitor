@@ -8,7 +8,7 @@ from ingestion.sources import (
     species_plus,
 )
 
-SOURCES: dict[str, Callable[[], Path]] = {
+SOURCES: dict[str, Callable[[], Path | None]] = {
     "cites": cites.run,
     "eurostat": eurostat.run,
     "species_plus": species_plus.run,
