@@ -14,7 +14,7 @@ from pathlib import Path
 from botocore.exceptions import BotoCoreError, ClientError
 from tqdm import tqdm
 
-from ingestion.config import CONFIG
+from ingestion.config import CELLAR_CONFIG, CONFIG
 from ingestion.storage import get_s3_client
 
 TRACKER_FILE = "data_version_tracker.json"
@@ -32,7 +32,7 @@ DATA_EXTENSIONS = (
     ".json",
     ".parquet",
 )  # formats de données qui peuvent être téléchargés
-BUCKET_NAME = CONFIG.cellar.bucket
+BUCKET_NAME = CELLAR_CONFIG.bucket
 
 
 # chercher le fichier tracker local pour comparer état en local vs bucket
@@ -165,7 +165,7 @@ def main():
 
     project_root = Path(__file__).resolve().parents[1]
 
-    pipeline_inputs_dir = project_root / "dbt_ETM" / "input_sources"
+    pipeline_inputs_dir = CONFIG.input_sources
     pipeline_inputs_dir.mkdir(parents=True, exist_ok=True)
 
     print(f"Project root: {project_root}")
