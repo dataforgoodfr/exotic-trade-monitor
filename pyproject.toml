@@ -22,6 +22,7 @@ dependencies = [
 
 [project.scripts]
 ingest = "ingestion.cli:main"
+download-inputs = "ingestion.download_inputs:main"
 
 [dependency-groups]
 dbt = ["dbt-core>=1.11.2", "dbt-duckdb>=1.10.0"]
