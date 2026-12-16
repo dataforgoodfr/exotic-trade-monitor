@@ -8,8 +8,19 @@ models:
           arguments:
             combination_of_columns:
               - taxon_concept_id
-              - id
+              - accepted_name_official_code
     columns:
+      - name: accepted_name_id
+        description: "Identifiant composé de taxon_concept_id et accepted_name_official_code."
+        data_tests:
+          - not_null
+          - unique
+
+      - name: accepted_name_official_code
+        description: "Identifiant du nom accepté."
+        data_tests:
+          - not_null
+
       - name: taxon_concept_id
         description: "Identifiant du concept taxonomique parent."
         data_tests:
@@ -18,13 +29,12 @@ models:
               arguments:
                 to: ref('raw_speciesplus')
                 field: id
-      - name: id
-        description: "Identifiant du nom accepté."
-        data_tests:
-          - not_null
+
       - name: full_name
         description: "Nom scientifique accepté."
+
       - name: author_year
         description: "Auteur et année du nom accepté."
+
       - name: rank
         description: "Rang taxonomique du nom accepté."
