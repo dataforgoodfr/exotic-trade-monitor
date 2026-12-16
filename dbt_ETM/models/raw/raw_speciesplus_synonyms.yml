@@ -2,14 +2,26 @@ version: 2
 
 models:
   - name: raw_speciesplus_synonyms
-    description: "Synonymes associés aux concepts taxonomiques Species+."
+    description: "Liste des synonymes (uniquement pour les noms acceptés, c’est-à-dire lorsque name_status == A).
+    Les champs full_name, author_year et rank respectent les mêmes contraintes de longueur que les propriétés correspondantes du concept taxonomique principal."
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns:
               - taxon_concept_id
-              - id
+              - synonym_official_code
     columns:
+      - name: synonym_id
+        description: "Identifiant composé de taxon_concept_id et synonym_official_code."
+        data_tests:
+          - not_null
+          - unique
+
+      - name: synonym_official_code
+        description: "Identifiant du synonyme. Exemple: 37341, 66948"
+        data_tests:
+          - not_null
+
       - name: taxon_concept_id
         description: "Identifiant du concept taxonomique parent."
         data_tests:
@@ -18,13 +30,19 @@ models:
               arguments:
                 to: ref('raw_speciesplus')
                 field: id
-      - name: id
-        description: "Identifiant du synonyme."
+
+      - name: full_name
+        description: "Nom scientifique synonymique. Exemple : Millerichthys robustus"
         data_tests:
           - not_null
-      - name: full_name
-        description: "Nom scientifique synonymique."
+
       - name: author_year
-        description: "Auteur et année du synonyme."
+        description: "Auteur et année de description du taxon. Exemples : J.J. Smith, Lindl., 1859. NB: l'année n'est pas toujours associé au nom de l'auteur."
+
       - name: rank
-        description: "Rang taxonomique du synonyme."
+        description: "Rang taxonomique du synonyme. Exemple : FAMILY, GENUS"
+        data_tests:
+          - not_null
+          - accepted_values:
+                arguments:
+                  values: [ 'FAMILY', 'GENUS', 'SPECIES', 'SUBSPECIES', 'VARIETY' ]
