@@ -1,7 +1,7 @@
--- raw_speciesplus_common_names
+-- raw common_names
 
-SELECT DISTINCT
+SELECT
+    taxon_concept_id,
     name,
-    language,
-    taxon_concept_id
+    "language"
 FROM {{ source('src_speciesplus_common_names', 'common_names') }}
