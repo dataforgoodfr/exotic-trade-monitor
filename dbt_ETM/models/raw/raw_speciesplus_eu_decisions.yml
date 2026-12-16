@@ -8,8 +8,21 @@ models:
           arguments:
             combination_of_columns:
               - taxon_concept_id
-              - id
+              - eu_decision_official_code
     columns:
+      - name: eu_decision_id
+        description: "Identifiant composé de taxon_concept_id et eu_decision_official_code."
+        data_tests:
+          - not_null
+          - unique
+
+      - name: eu_decision_official_code
+        description: "Identifiant de la décision européenne.
+        NB : Ces enregistrements peuvent être hérités d’un niveau taxonomique supérieur.
+        Cette valeur est donc transmise par héritage, et un même enregistrement peut être renvoyé dans différents contextes."
+        data_tests:
+          - not_null
+
       - name: taxon_concept_id
         description: "Identifiant du concept taxonomique parent."
         data_tests:
@@ -18,39 +31,79 @@ models:
               arguments:
                 to: ref('raw_speciesplus')
                 field: id
-      - name: id
-        description: "Identifiant de la décision européenne."
+
+      - name: notes
+        description: "Commentaires. Exemple : Avian species with source R should not be accepted. Individual cases with source W to be referred to the SRG"
+
+      - name: eu_decision_type_name
+        description: "Nom du type de décision, par exemple : Suspension (a), Negative (négatif), No opinion (absence d’avis)."
+
+      - name: eu_decision_type_description
+        description: "Description complémentaire, si disponible. Exemple: referral to the SRG, no significant trade anticipated."
+
+      - name: eu_decision_type_type
+        description: "L’une des valeurs suivantes : SUSPENSION, POSITIVE_OPINION, NEGATIVE_OPINION, NO_OPINION."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [ "SUSPENSION", "POSITIVE_OPINION", "NEGATIVE_OPINION", "NO_OPINION", "SRG_REFERRAL" ]
+
+      - name: geo_entity_iso_code2
+        description: "Code ISO 3166-1 alpha-2 (code pays à deux lettres). Exemple : ZA, CA"
+
+
+      - name: geo_entity_name
+        description: "Zone géographique à laquelle s’applique la décision. Nom du pays ou du territoire (traduit en fonction des paramètres régionaux). Exemple : Australia, Northern Mariana Islands"
+
+      - name: geo_entity_type
+        description: "L’une des valeurs suivantes : COUNTRY (pays),  TERRITORY (territoire) ou AQUATIC_TERRITORY."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [ 'COUNTRY', 'TERRITORY', 'AQUATIC_TERRITORY' ]
+
+      - name: start_event_url
+        description: "URL du document. Exemple : https://circabc.europa.eu/sd/a/e5913353-b76e-46b7-9f87-fbb52ec28733/31_summary_srg.pdf"
+
+      - name: source_code
+        description: "CITES trade code. Exemple : A, C"
+
+      - name: source_name
+        description: "Source à laquelle s’applique la décision. Nom (traduit en fonction des paramètres régionaux). Exemple : Wild, Ranched."
+
+      - name: term_code
+        description: "Code du terme concerné. Exemple : BAR, COR"
+
+      - name: term_name
+        description: "Terme auquel s’applique la décision. Nom du terme concerné. Exemple : bark, live"
+
+      - name: start_event_name
+        description: "Événement ayant entraîné la suspension. Nom de l’événement. Exemple : SRG 88 Soc, No 338/97"
+        data_tests:
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "IS NULL OR regexp_matches(start_event_name, '^(SRG [0-9]+ Soc|No [0-9]+/[0-9]+)$')"
+
+
+      - name: start_date
+        description: "Date d’entrée en vigueur de la décision. Exemple 2022-01-19 (YYYY-MM-DD)"
         data_tests:
           - not_null
-      - name: eu_decision_type_name
-        description: "Nom du type de décision européenne."
-      - name: geo_entity_iso_code2
-        description: "Code ISO à deux lettres de l'entité géographique."
-      - name: geo_entity_name
-        description: "Nom de l'entité géographique."
-      - name: notes
-        description: "Notes associées à la décision européenne."
-      - name: start_date
-        description: "Date de début de la décision européenne."
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "::VARCHAR ~ '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'"
+
       - name: is_current
-        description: "Indique si la décision européenne est actuellement active."
-      - name: eu_decision_type_description
-        description: "Description du type de décision européenne."
-      - name: eu_decision_type_type
-        description: "Catégorie du type de décision européenne."
-      - name: geo_entity_type
-        description: "Type de l'entité géographique."
-      - name: start_event_name
-        description: "Nom de l'événement ayant déclenché la décision."
+        description: "Indicateur booléen précisant si la décision est actuellement en vigueur. Exemple : TRUE, FALSE"
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [ true, false ]
+
       - name: start_event_date
-        description: "Date de l'événement ayant déclenché la décision."
-      - name: start_event_url
-        description: "URL de l'événement ayant déclenché la décision."
-      - name: source_code
-        description: "Code de la source ayant produit la décision."
-      - name: source_name
-        description: "Nom de la source ayant produit la décision."
-      - name: term_code
-        description: "Code du terme concerné."
-      - name: term_name
-        description: "Nom du terme concerné."
+        description: "Date de l’événement."
+        data_tests:
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "::VARCHAR ~ '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'"
