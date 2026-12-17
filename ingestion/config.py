@@ -9,7 +9,6 @@ Deux natures de config, toutes deux validées par pydantic :
 """
 
 import logging
-from logging import Logger
 from pathlib import Path
 
 import yaml
@@ -20,7 +19,7 @@ from ingestion import REPO_ROOT
 
 CONFIG_FILE = Path(__file__).parent / "config.yaml"
 
-logger: Logger = logging.getLogger("loader")
+logger = logging.getLogger("loader")
 logger.setLevel(logging.INFO)
 logger.propagate = False
 if not logger.handlers:
