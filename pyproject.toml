@@ -36,7 +36,9 @@ notebooks = [
     "matplotlib>=3.10.0",
     "pandas>=2.2.3",
 ]
+test = ["pytest>=8"]
 dev = [
+    { include-group = "test" },
     "pre-commit>=4.5.1",
     "sqlfluff>=3.4.1",
     "sqlfluff-templater-dbt>=3.4.1",
@@ -60,3 +62,9 @@ extend-select = ["I"]
 
 [tool.vulture]
 paths = ["ingestion", "notebooks", "python_template"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.bandit]
+exclude_dirs = ["tests"]

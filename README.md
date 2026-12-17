@@ -1,5 +1,27 @@
 # DataForGood Saison 15 - Exotic Trade Monitor
 
+## Sommaire
+
+- [Le dépôt](#le-dépôt)
+- [Mise en place](#mise-en-place)
+  - [Installation](#installation)
+  - [Commandes courantes (Makefile)](#commandes-courantes-makefile)
+  - [Lancer les precommit-hook localement](#lancer-les-precommit-hook-localement)
+- [Ingestion des données](#ingestion-des-données)
+  - [Charger les données en local](#charger-les-données-en-local)
+  - [Ajouter une nouvelle source](#ajouter-une-nouvelle-source)
+- [Publications et GitHub Actions](#publications-et-github-actions)
+  - [Configuration S3 Cellar](#configuration-s3-cellar)
+  - [Sources publiées](#sources-publiées)
+  - [Workflows GitHub Actions](#workflows-github-actions)
+  - [Déclenchement sélectif (`--changed`, `--dry-run`)](#déclenchement-sélectif---changed---dry-run)
+- [Transformation des données](#transformation-des-données)
+  - [Utilisation de dbt](#utilisation-de-dbt)
+  - [Tests dbt et CI local](#tests-dbt-et-ci-local)
+- [Analyse de données](#analyse-de-données)
+  - [Avec DuckDB UI (SQL dans le navigateur)](#avec-duckdb-ui-sql-dans-le-navigateur)
+  - [Avec Jupyter](#avec-jupyter)
+
 ## Le dépôt
 
 | Dossier      | Rôle                                                                   |
@@ -8,7 +30,9 @@
 | `notebooks/` | Les analyses de données                                                |
 | `ingestion/` | Package Python pour charger les données depuis les différentes sources |
 
-## Installation
+## Mise en place
+
+### Installation
 
 Ce projet utilise [uv](https://docs.astral.sh/uv/) pour la gestion des dépendances Python (avec un unique `pyproject.toml` à la racine et des `dependency-groups`). Il est préréquis pour l'installation de ce projet.
 
@@ -47,11 +71,11 @@ uv run ingest
 make ingest
 ```
 
-## Commandes courantes (Makefile)
+### Commandes courantes (Makefile)
 
 Un `Makefile` à la racine regroupe des raccourcis pour les tâches courantes (`make install`, `make ingest`, `make dbt-run`, `make dbt-build`, `make lint`, etc.). Lancez `make` ou `make help` pour afficher la liste complète des cibles disponibles.
 
-## Lancer les precommit-hook localement
+### Lancer les precommit-hook localement
 
 [Installer les precommit](https://pre-commit.com/)
 
@@ -79,10 +103,9 @@ Et dans chaque dossier :
 - un dossier last_version avec les données les plus à jours
 - et un dossier archive avec les données précédement chargées (à voir combien de version on souhaite conserver)
 
-Pour charger toutes les sources de données en local, exécutez la commande suivante dans votre terminal :
+### Charger les données en local
 
-Les paramètres des sources (URLs, tuning) sont centralisés dans `ingestion/config.yaml`.
-Les secrets et variables d'extraction (ex : `IUCN_API_TOKEN`) se mettent dans un fichier `.env` à la racine, en copiant `.env.template` — le script IUCN le lit automatiquement
+Pour charger toutes les sources locales, exécutez la commande suivante dans votre terminal :
 
 ```bash
 uv run ingest
@@ -90,28 +113,20 @@ uv run ingest
 make ingest
 ```
 
+Les paramètres des sources (URLs, tuning) sont centralisés dans `ingestion/config.yaml`.
+Les secrets et variables d'extraction (ex : `IUCN_API_TOKEN`) se mettent dans un fichier `.env` à la racine, en copiant `.env.template`.
+Le script IUCN le lit automatiquement.
+
 Vous pouvez aussi ne charger qu'une ou plusieurs sources spécifiques :
 
 ```bash
-uv run ingest cites_with_storage
 uv run ingest eurostat
-uv run ingest eurostat_with_storage
+uv run ingest species_plus
 # ou via Makefile :
-make ingest SOURCES=cites_with_storage
+make ingest SOURCES=eurostat
 ```
 
-`uv run ingest eurostat` écrit les CSV localement. La commande
-`uv run ingest eurostat_with_storage` relance la collecte, puis publie les CSV dans
-`eurostat/last_version/` et la date de chargement dans `eurostat/metadata.json` sur
-Cellar. Une erreur de collecte empêche la publication ; une erreur d’envoi des CSV
-arrête la commande avant la mise à jour des métadonnées.
-
-La destination utilise `CELLAR_BUCKET` (par défaut `extract`, en production),
-`CELLAR_HOST` et `CELLAR_REGION`, avec les clés `CLEVER_KEY_ID` et
-`CLEVER_KEY_SECRET` du `.env` ou de l’environnement. Pour un test isolé, utiliser
-`CELLAR_BUCKET=etm-test` et les clés correspondantes.
-
-Le workflow `extract_pipeline` exécute les publications CITES puis Eurostat.
+`uv run ingest eurostat` écrit les CSV localement.
 
 Pour Eurostat, voir la [documentation de la collecte](ingestion/sources/eurostat/README.md) : jeux disponibles, paramètres, unités et fichiers produits.
 
@@ -132,18 +147,30 @@ Pour ajouter une nouvelle source de données (aucune modification des workflows 
        # Téléchargement et export des données dans OUTPUT_DIR
    ```
 
-2. **Enregistrer la source** dans `ingestion/sources/__init__.py` en l'ajoutant au dictionnaire `SOURCES` :
+2. **Enregistrer la source** dans `ingestion/sources/__init__.py` :
+   - Ajoutez-la à `DEFAULT_SOURCES` pour une source locale exécutée par `uv run ingest`.
+   - Ajoutez-la à `PUBLISHED_SOURCES` si elle publie sur Cellar et doit être déclenchée par la CI (`--published-only`).
+   - `SOURCES` combine automatiquement `DEFAULT_SOURCES` et `PUBLISHED_SOURCES` :
 
    ```python
-   from ingestion.sources import eurostat, <ma_source>
+   from ingestion.sources import cites_with_storage, eurostat, <ma_source>
 
-   SOURCES: dict[str, Callable[[], None]] = {
+   DEFAULT_SOURCES: dict[str, Callable[[], None]] = {
        "eurostat": eurostat.run,
        "<ma_source>": <ma_source>.run,
    }
+
+   PUBLISHED_SOURCES: dict[str, Callable[[], None]] = {
+       "cites_with_storage": cites_with_storage.run,
+   }
+
+   SOURCES: dict[str, Callable[[], None]] = {
+       **DEFAULT_SOURCES,
+       **PUBLISHED_SOURCES,
+   }
    ```
 
-   Elle sera automatiquement prise en compte par `uv run ingest`, `make ingest` et le pipeline CI.
+   Elle sera automatiquement prise en compte par `uv run ingest`, `make ingest` et le pipeline CI (si enregistrée dans `PUBLISHED_SOURCES`).
 
 3. **Ajouter d'éventuelles dépendances Python** (`pyproject.toml`) :
 
@@ -159,22 +186,22 @@ Pour ajouter une nouvelle source de données (aucune modification des workflows 
    make ingest SOURCES=<ma_source>
    ```
 
-## Transformation des données
+## Publications et GitHub Actions
+
+L'ingestion publie CITES, Eurostat et IUCN sur Cellar. dbt lit CITES, Eurostat et IUCN
+depuis ce stockage ; Species+ reste lu depuis ses CSV locaux.
 
 ### Configuration S3 Cellar
-
-L'ingestion publie CITES et Eurostat sur Cellar. dbt lit CITES depuis ce stockage ;
-Species+ reste lu depuis ses CSV locaux.
 
 1. Copiez `.env.template` vers `.env` à la racine du projet.
 2. Ajoutez-y les clés du stockage visé : `CLEVER_KEY_ID` et `CLEVER_KEY_SECRET` (les clés du projet sont disponibles sur le **VaultWarden** via l'[Atoll D4G](https://home.dataforgood.fr/)).
 3. Pour un autre environnement, adaptez les paramètres suivants :
 
-   | Variable | Valeur par défaut | Utilisation |
-   | --- | --- | --- |
-   | `CELLAR_HOST` | `cellar-c2.services.clever-cloud.com` | Nom d'hôte sans `https://` ni chemin |
-   | `CELLAR_REGION` | `par` | Région S3 |
-   | `CELLAR_BUCKET` | `extract` | Bucket des sources, utilisé en écriture par l'ingestion et en lecture par dbt |
+   | Variable        | Valeur par défaut                     | Utilisation                                                                   |
+   | --------------- | ------------------------------------- | ----------------------------------------------------------------------------- |
+   | `CELLAR_HOST`   | `cellar-c2.services.clever-cloud.com` | Nom d'hôte sans `https://` ni chemin                                          |
+   | `CELLAR_REGION` | `par`                                 | Région S3                                                                     |
+   | `CELLAR_BUCKET` | `extract`                             | Bucket des sources, utilisé en écriture par l'ingestion et en lecture par dbt |
 
    Par exemple, pour le stockage de test : `CELLAR_BUCKET=etm-test`, avec les clés de ce stockage.
 
@@ -192,13 +219,70 @@ du bucket des sources ; `CELLAR_BUCKET` ne modifie pas cette destination.
 
 ⚠️ **Sécurité :** Ne jamais ajouter le fichier `.env` au suivi Git.
 
-Pour bien recharger les (nouvelles) variables du .env : faire les commandes suivantes depuis la racine du dépot.
+Pour bien recharger les (nouvelles) variables du `.env`, lancer les commandes suivantes depuis la racine du dépôt :
 
 ```bash
 set -a
 source .env
 set +a
 ```
+
+### Sources publiées
+
+Les sources de `PUBLISHED_SOURCES` collectent les données puis les publient sur Cellar :
+
+| Source   | Commande                              | Fichiers publiés                                     |
+| -------- | ------------------------------------- | ---------------------------------------------------- |
+| CITES    | `uv run ingest cites_with_storage`    | `cites/last_version/` et `cites/metadata.json`       |
+| Eurostat | `uv run ingest eurostat_with_storage` | `eurostat/last_version/` et `eurostat/metadata.json` |
+| IUCN     | `uv run ingest iucn`                  | `iucn/last_version/` et `iucn/metadata.json`         |
+
+Une erreur de collecte empêche la publication ; une erreur d'envoi des fichiers
+arrête la commande avant la mise à jour des métadonnées.
+
+### Workflows GitHub Actions
+
+| Workflow                                    | Déclencheurs                                                           | Rôle                                                                     |
+| ------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `extract_pipeline` (`pipeline_extract.yml`) | PR et push sur `main` modifiant `ingestion/**`, ou `workflow_dispatch` | Lance `pytest`, puis publie les sources impactées sur Cellar             |
+| `dbt_pipeline` (`pipeline_dbt.yaml`)        | PR et push sur `main` modifiant `dbt_ETM/**`                           | SQLFluff, `dbt run`/`test`/`docs`, puis envoi de `dev.duckdb` sur Cellar |
+| `pre-commit` (`pre-commit.yaml`)            | Toute PR, et push sur `main`                                           | Vérifie les pre-commit hooks                                             |
+
+**`extract_pipeline`** exécute les publications CITES, Eurostat puis IUCN :
+
+| Événement                 | Tests (`pytest`) | Exécution de `ingest`                                                             | Secrets requis                                         |
+| ------------------------- | ---------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `pull_request` sur `main` | Oui              | `--published-only --changed --dry-run` (vérification uniquement, aucun appel API) | Aucun                                                  |
+| `push` sur `main`         | Oui              | `--published-only --changed` (uniquement les sources publiées impactées)          | `CELLAR_KEY_ID`, `CELLAR_KEY_SECRET`, `IUCN_API_TOKEN` |
+| `workflow_dispatch`       | Oui              | Rafraîchissement complet de toutes les sources de `PUBLISHED_SOURCES`             | `CELLAR_KEY_ID`, `CELLAR_KEY_SECRET`, `IUCN_API_TOKEN` |
+
+Un `push` sur `main` ne relance que les sources dont le code a changé. Pour rafraîchir
+les données sans modification de code, lancez le workflow manuellement depuis l'onglet **Actions**
+(`workflow_dispatch`). En local, `uv run ingest --published-only` rejoue toutes les sources publiées.
+
+**`dbt_pipeline`** charge les entrées Species+ avant d'exécuter dbt, puis publie la base
+`dev.duckdb` dans le bucket `duckdb` (distinct du bucket des sources).
+
+### Déclenchement sélectif (`--changed`, `--dry-run`)
+
+L'option `--changed` détecte automatiquement la base Git (`origin/HEAD` ou `origin/main` en local, événement GitHub en CI) et ne sélectionne que les sources dont le graphe d'imports statiques dans `ingestion/` est impacté :
+
+```bash
+# Exécuter uniquement les sources locales impactées par vos changements Git
+uv run ingest --changed
+# ou via Makefile :
+make ingest-changed
+
+# Simuler la sélection CI (sources publiées uniquement, sans exécuter les pipelines)
+uv run ingest --published-only --changed --dry-run
+
+# Lancer les tests unitaires Python
+make test
+```
+
+> **Limite de l'analyse statique :** les modifications de fichiers non-Python (ex. `ingestion/config.yaml`, `pyproject.toml`, `uv.lock`) ne sont pas dans le graphe d'imports AST. Pour relancer toutes les sources publiées après ce type de changement, déclenchez le workflow manuellement via `workflow_dispatch`.
+
+## Transformation des données
 
 ### Utilisation de dbt
 

@@ -1,0 +1,60 @@
+name: extract_pipeline
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "ingestion/**"
+      - ".github/workflows/pipeline_extract.yaml"
+  push:
+    branches: [main]
+    paths:
+      - "ingestion/**"
+      - ".github/workflows/pipeline_extract.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: extract_pipeline-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  extract:
+    name: Download inputs and publish to Cellar
+    runs-on: ubuntu-latest
+    env:
+      UV_NO_SYNC: "1"
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.15"
+          python-version: "3.12"
+          enable-cache: "auto"
+          cache-dependency-glob: "uv.lock"
+          cache-suffix: "extract"
+          prune-cache: true
+
+      - name: Install dependencies
+        run: uv sync --no-default-groups
+
+      - name: Dry-run affected ingestion sources (PR / non-main check)
+        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
+        run: uv run ingest --published-only --changed --dry-run
+
+      # On manual workflow_dispatch runs on main, --changed resolves to a full refresh of PUBLISHED_SOURCES.
+      - name: Run affected ingestion sources (download + publish to Cellar)
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          CLEVER_KEY_ID: ${{ secrets.CELLAR_KEY_ID }}
+          CLEVER_KEY_SECRET: ${{ secrets.CELLAR_KEY_SECRET }}
+          IUCN_API_TOKEN: ${{ secrets.IUCN_API_TOKEN }}
+        run: uv run ingest --published-only --changed
