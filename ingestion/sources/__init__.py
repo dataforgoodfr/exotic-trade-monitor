@@ -22,6 +22,6 @@ PUBLISHED_SOURCES: dict[str, Callable[[], None]] = {
 }
 
 SOURCES: dict[str, Callable[[], None]] = {
-    DEFAULT_SOURCES,
-    PUBLISHED_SOURCES,
+    **DEFAULT_SOURCES,
+    **PUBLISHED_SOURCES,
 }
