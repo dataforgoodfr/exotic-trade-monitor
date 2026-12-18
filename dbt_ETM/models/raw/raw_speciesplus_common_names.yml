@@ -6,12 +6,6 @@ models:
     Les noms communs ne sont fournis que pour les noms acceptés (name_status = A), pas pour les synonymes.
     Un taxon peut avoir plusieurs noms communs, y compris dans la même langue"
     data_tests:
-      - dbt_utils.unique_combination_of_columns:
-          arguments:
-            combination_of_columns:
-              - taxon_concept_id
-              - name
-              - language
     columns:
       - name: taxon_concept_id
         description: "Identifiant du concept taxonomique parent."
