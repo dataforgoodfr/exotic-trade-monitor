@@ -2,29 +2,40 @@ version: 2
 
 models:
   - name: raw_speciesplus_distributions
-    description: "Distributions géographiques associées aux concepts taxonomiques Species+."
-    data_tests:
-      - dbt_utils.unique_combination_of_columns:
-          arguments:
-            combination_of_columns:
-              - taxon_concept_id
-              - id
+    description: "Liste des répartitions géographiques associées à un concept taxonomique donné.
+    Elle indique la distribution géographique au niveau des pays et des territoires, lorsque ces
+    informations sont disponibles."
+
     columns:
+      - name: distribution_id
+        description: "Identifiant de la distribution.Elle est considéré comme la clé primaire. Exemple : 15388, 194149"
+        data_tests:
+          - not_null
+          - unique
+
       - name: taxon_concept_id
-        description: "Identifiant du concept taxonomique parent."
+        description: "Identifiant du concept taxonomique parent. Exemple : 14777"
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('raw_speciesplus')
                 field: id
-      - name: id
-        description: "Identifiant de la distribution."
+
+      - name: distribution_iso_code2
+        description: "ISO 3166-1 alpha-2 du pays ou du territoire. Exemple: MP, ID"
         data_tests:
           - not_null
-      - name: iso_code2
-        description: "Code ISO à deux lettres du territoire."
+
       - name: name
-        description: "Nom du territoire."
+        description: "Nom du pays ou du territoire. Exemple : India, Northern Mariana Islands"
+        data_tests:
+          - not_null
+
       - name: type
-        description: "Type de distribution."
+        description: "Type de distribution. L’un des deux : COUNTRY  ou TERRITORY."
+        data_tests:
+          - not_null
+          - accepted_values:
+                arguments:
+                  values: [ 'COUNTRY', 'TERRITORY']
