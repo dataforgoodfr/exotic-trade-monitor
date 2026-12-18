@@ -19,3 +19,6 @@ aliasing = explicit
 
 [sqlfluff:templater:jinja]
 load_macros_from_path = dbt_ETM/macros
+
+[sqlfluff:templater:jinja:macros]
+dbt_utils_generate_surrogate_key = {% macro dbt_utils_generate_surrogate_key(columns) %}'surrogate_key'{% endmacro %}
