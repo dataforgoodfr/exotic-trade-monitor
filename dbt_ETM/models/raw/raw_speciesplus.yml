@@ -18,7 +18,8 @@ models:
     Lien de la note : https://api.speciesplus.net/documentation/v1/taxon_concepts/index.en.html"
     columns:
       - name: id
-        description: "Identifiant unique du concept taxonomique Species+. Exemple : 23, 24, 39426"
+        description: "Identifiant unique du concept taxonomique Species+. Elle est considéré aussi comme la clé primaire.
+        Exemple : 23, 24, 39426"
         data_tests:
           - unique
           - not_null
@@ -29,7 +30,8 @@ models:
           - not_null
 
       - name: author_year
-        description: "Auteur et année de description du taxon. Exemples : J.J. Smith, Lindl., 1859. NB: l'année n'est pas toujours associé au nom de l'auteur."
+        description: "Auteur et année de description du taxon. Exemples : J.J. Smith, Lindl., 1859. NB: l'année n'est
+        pas toujours associé au nom de l'auteur."
 
       - name: rank
         description: "Rang taxonomique, sous forme de chaîne. Exemples : SPECIES, KINGDOM."
@@ -37,7 +39,8 @@ models:
           - not_null
           - accepted_values:
               arguments:
-                values: ['CLASS', 'FAMILY', 'GENUS', 'KINGDOM', 'ORDER', 'PHYLUM', 'SPECIES', 'SUBFAMILY', 'SUBSPECIES', 'VARIETY']
+                values: ['CLASS', 'FAMILY', 'GENUS', 'KINGDOM', 'ORDER', 'PHYLUM', 'SPECIES', 'SUBFAMILY', 'SUBSPECIES',
+                         'VARIETY']
 
       - name: name_status
         description: "Statut du nom scientifique de l'espèce : A = accepté, S = synonyme."
@@ -49,15 +52,20 @@ models:
 
       - name: cites_listing
         description: "Ensemble des critères défini par CITIES (Convention sur le commerce international des espèces de faune
-        et de flore sauvages menacées d’extinction) classe les espèces protégées en trois annexes, en fonction de l’incidence du commerce international sur leur survie.
-        Annexe I (Protection la plus stricte) : Elle regroupe les espèces menacées d’extinction dont le commerce international a ou pourrait avoir une incidence sur leur survie.
-        Annexe II (Commerce réglementé) : Elle regroupe les espèces qui ne sont pas nécessairement menacées d’extinction actuellement, mais qui pourraient le devenir si leur commerce n’était pas réglementé.
-        Annexe III (Protection à la demande d’un pays) : Elle concerne les espèces protégées sur le territoire d’au moins un pays membre, qui demande la coopération des autres Parties à
+        et de flore sauvages menacées d’extinction) classe les espèces protégées en trois annexes, en fonction de l’incidence
+        du commerce international sur leur survie.
+        Annexe I (Protection la plus stricte) : Elle regroupe les espèces menacées d’extinction dont le commerce international
+        a ou pourrait avoir une incidence sur leur survie.
+        Annexe II (Commerce réglementé) : Elle regroupe les espèces qui ne sont pas nécessairement menacées d’extinction
+        actuellement, mais qui pourraient le devenir si leur commerce n’était pas réglementé.
+        Annexe III (Protection à la demande d’un pays) : Elle concerne les espèces protégées sur le territoire d’au moins
+        un pays membre, qui demande la coopération des autres Parties à
         la CITES afin de surveiller ou de réglementer leur commerce international.
 
         lien vers la source d'information : https://cites.org/sites/default/files/eng/app/2024/E-Appendices-2024-05-25.pdf
 
-        NB: Lorsqu’un concept taxonomique est retiré des annexes, sa valeur devient NC. Lorsqu’un taxon fait l’objet d’une inscription différenciée dans plusieurs annexes (split-listed), sa valeur correspond
+        NB: Lorsqu’un concept taxonomique est retiré des annexes, sa valeur devient NC. Lorsqu’un taxon fait l’objet d’une
+        inscription différenciée dans plusieurs annexes (split-listed), sa valeur correspond
         à une concaténation des symboles des annexes concernées, par exemple I/II/NC (uniquement pour les noms acceptés)."
         data_tests:
         - dbt_utils.expression_is_true:
@@ -67,18 +75,24 @@ models:
       - name: eu_listing
         description: "le statut d'inscription de l'espèce dans les différentes annexes
 
-        - Annexe A : Niveau de protection le plus élevé (principalement les espèces inscrites à l’Annexe I de la CITES, ainsi que d’autres espèces présentant des risques importants).
-        - Annexe B : Commerce réglementé (principalement les espèces inscrites à l’Annexe II de la CITES, ainsi que certaines espèces de l’Annexe III ou non inscrites à la CITES). Le commerce est autorisé lorsque
+        - Annexe A : Niveau de protection le plus élevé (principalement les espèces inscrites à l’Annexe I de la CITES,
+        ainsi que d’autres espèces présentant des risques importants).
+        - Annexe B : Commerce réglementé (principalement les espèces inscrites à l’Annexe II de la CITES, ainsi que certaines
+        espèces de l’Annexe III ou non inscrites à la CITES). Le commerce est autorisé lorsque
         les spécimens proviennent de sources légales et que leur exploitation est durable.
-        - Annexe C : Elle couvre les autres espèces inscrites à l’Annexe III de la CITES, ainsi que certaines autres espèces réglementées. Elle impose des déclarations ou notifications
+        - Annexe C : Elle couvre les autres espèces inscrites à l’Annexe III de la CITES, ainsi que certaines autres espèces
+        réglementées. Elle impose des déclarations ou notifications
         d’importation, accompagnées des documents d’exportation ou de réexportation correspondants.
-        -Annexe D : Liste de surveillance regroupant des espèces, souvent non inscrites à la CITES, pour lesquelles les volumes d’importation dans l’Union européenne font l’objet d’un suivi.
+        -Annexe D : Liste de surveillance regroupant des espèces, souvent non inscrites à la CITES, pour lesquelles les
+        volumes d’importation dans l’Union européenne font l’objet d’un suivi.
         Les importateurs doivent soumettre une notification d’importation
 
-        Vous pouvez vérifier le statut des espèces dans le lien : https://www.bmluk.gv.at/en/topics/climate-environment/nature-species-protection-and-biodiversity/trade-in-species-cites/cites-in-the-eu.html
+        Vous pouvez vérifier le statut des espèces dans le lien : https://www.bmluk.gv.at/en/topics/climate-environment/
+        nature-species-protection-and-biodiversity/trade-in-species-cites/cites-in-the-eu.html
 
-        NB: Lorsqu’un concept taxonomique est retiré des annexes, sa valeur devient NC. Lorsqu’un taxon fait l’objet d’une inscription différenciée dans plusieurs annexes (split-listed),
-        sa valeur correspond à une concaténation des symboles des annexes concernées, par exemple A/B/NC (uniquement pour les noms acceptés).
+        NB: Lorsqu’un concept taxonomique est retiré des annexes, sa valeur devient NC. Lorsqu’un taxon fait l’objet d’une
+        inscription différenciée dans plusieurs annexes (split-listed), sa valeur correspond à une concaténation des symboles
+        des annexes concernées, par exemple A/B/NC (uniquement pour les noms acceptés).
         "
         data_tests:
           - dbt_utils.expression_is_true:
@@ -86,15 +100,17 @@ models:
                 expression: "IS NULL OR regexp_matches(eu_listing, '^(A|B|C|D|NC)(/(A|B|C|D|NC))*$')"
 
       - name: higher_taxa_kingdom
-        description: "Règne du taxon. Le rang taxonomique le plus élevé présenté ici, qui classe l’organisme dans le règne animal. Exemple : Animalia ou Plantae."
+        description: "Règne du taxon. Le rang taxonomique le plus élevé présenté ici, qui classe l’organisme dans le règne
+        animal. Exemple : Animalia ou Plantae."
         data_tests:
           - accepted_values:
               arguments:
                 values: ['Animalia', 'Plantae']
 
       - name: higher_taxa_phylum
-        description: "Embranchement du taxon. Un groupe au sein du règne animal qui comprend tous les animaux possédant une colonne vertébrale ou
-        une notochorde (une structure flexible qui soutient le corps) à un stade de leur développement.Exemple : Chordata ou Arthropoda."
+        description: "Embranchement du taxon. Un groupe au sein du règne animal qui comprend tous les animaux possédant une
+        colonne vertébrale ou une notochorde (une structure flexible qui soutient le corps) à un stade de leur développement.
+        Exemple : Chordata ou Arthropoda."
         data_tests:
           - dbt_utils.expression_is_true:
                   arguments:
@@ -127,7 +143,8 @@ models:
           - not_null
 
       - name: active
-        description: "Indique si le concept taxonomique est toujours d'actualité : true = taxon concept toujours, false = taxon concept supprimé."
+        description: "Indique si le concept taxonomique est toujours d'actualité : true = taxon concept toujours,
+        false = taxon concept supprimé."
         data_tests:
           - not_null
           - accepted_values:
