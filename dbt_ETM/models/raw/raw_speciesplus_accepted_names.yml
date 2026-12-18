@@ -8,15 +8,15 @@ models:
           arguments:
             combination_of_columns:
               - taxon_concept_id
-              - accepted_name_official_code
+              - accepted_name_id
     columns:
-      - name: accepted_name_id
-        description: "Identifiant composé de taxon_concept_id et accepted_name_official_code."
+      - name: accepted_name_pk
+        description: "Identifiant composé de taxon_concept_id et accepted_name_id."
         data_tests:
           - not_null
           - unique
 
-      - name: accepted_name_official_code
+      - name: accepted_name_id
         description: "Identifiant du nom accepté."
         data_tests:
           - not_null
