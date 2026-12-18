@@ -115,8 +115,8 @@ COLUMNS = {
 }
 
 
-# Télécharge l'archive Species+ après avoir vérifié le token.
 def download_archive() -> bytes:
+    """Télécharge l'archive Species+ après avoir vérifié le token."""
     logger.info("Vérifie si le token existe")
     token = SETTINGS.speciesplus_token
     if token is None:
@@ -158,8 +158,8 @@ def download_archive() -> bytes:
     return response.content
 
 
-# Sépare un taxon en lignes pour les tables principales et associées.
 def parse_taxon(taxon: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    """Sépare un taxon en lignes pour les tables principales et associées."""
     taxon_concept_id = taxon.get("id")
     taxon_tables = {"tb_taxon_concepts": [taxon]}
 
@@ -196,8 +196,8 @@ def parse_taxon(taxon: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
     return taxon_tables
 
 
-# Lit l'archive JSONL et rassemble les lignes de chaque table.
 def parse_archive(archive: bytes) -> dict[str, list[dict[str, Any]]]:
+    """Lit l'archive JSONL et rassemble les lignes de chaque table."""
     tables: dict[str, list[dict[str, Any]]] = {"tb_taxon_concepts": []}
     for key in LIST_KEYS:
         tables[f"tb_{key}"] = []
@@ -211,12 +211,12 @@ def parse_archive(archive: bytes) -> dict[str, list[dict[str, Any]]]:
     return tables
 
 
-# Écrit les tables en CSV et conserve temporairement la version précédente.
 def write_csvs(
     tables: dict[str, list[dict[str, Any]]],
     output_dir: Path,
     output_dir_temp: Path,
 ) -> None:
+    """Écrit les tables en CSV et conserve temporairement la version précédente."""
     output_dir.parent.mkdir(parents=True, exist_ok=True)
     if output_dir.exists():
         if output_dir_temp.exists():
@@ -232,18 +232,18 @@ def write_csvs(
     logger.info("Export terminé : %s", output_dir)
 
 
-# Publie les CSV et la date de chargement sur Cellar.
 def publish(output_dir: Path) -> None:
+    """Publie les CSV et la date de chargement sur Cellar."""
     upload_folder(output_dir, "speciesplus/last_version")
     upload_json({"load_date": LOAD_DATE}, "speciesplus/metadata.json")
 
 
-# Orchestre le téléchargement, la transformation, l'écriture et la publication.
 def run() -> None:
     logger.info(
         "Chargement des fichier de SPECIES+ depuis %s...",
         CONFIG.species_plus_download_latest_url,
     )
+    """Orchestre le téléchargement, la transformation, l'écriture et la publication."""
     OUTPUT_DIR.parent.mkdir(parents=True, exist_ok=True)
 
     archive = download_archive()
