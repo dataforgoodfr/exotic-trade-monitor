@@ -10,15 +10,15 @@ models:
           arguments:
             combination_of_columns:
               - taxon_concept_id
-              - reference_official_code
+              - reference_id
     columns:
-      - name: reference_id
-        description: "Identifiant composé de taxon_concept_id et synonym_official_code."
+      - name: reference_pk
+        description: "Identifiant composé de taxon_concept_id et reference_id."
         data_tests:
           - not_null
           - unique
 
-      - name: reference_official_code
+      - name: reference_id
         description: "Identifiant de la référence. Exemple 45709, 43440"
         data_tests:
           - not_null
