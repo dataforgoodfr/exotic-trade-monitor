@@ -1,0 +1,90 @@
+version: 2
+
+models:
+  - name: int_eurostat_echanges_nc8_pays
+    description: "Échanges Eurostat NC8 enrichis avec les codes canoniques des pays."
+    columns:
+      - name: source_dataset
+        description: Jeu Eurostat d’origine.
+        data_tests:
+          - not_null
+      - name: declarant_code
+        description: Code Eurostat du pays déclarant.
+      - name: declarant_code_referentiel
+        description: Code canonique du déclarant.
+      - name: declarant_en_europe
+        description: Appartenance du déclarant au périmètre européen du projet.
+      - name: declarant
+        description: Libellé du déclarant ; NULL lorsque seule sa codification est fournie.
+      - name: partenaire_code
+        description: Code partenaire Eurostat, disponible pour les archives.
+      - name: partenaire
+        description: Libellé source du partenaire ; peut désigner un agrégat.
+      - name: partenaire_identifiant
+        description: Code du partenaire ou, à défaut, son libellé source.
+      - name: partenaire_code_referentiel
+        description: Code canonique du partenaire, obtenu par son code ou son libellé source.
+      - name: partenaire_en_europe
+        description: Appartenance du partenaire au périmètre européen du projet.
+      - name: product_code
+        description: Code produit NC8 conservé en texte.
+      - name: product
+        description: Libellé du produit.
+      - name: flow_code
+        description: "Sens du flux : 1 = importation, 2 = exportation."
+      - name: mois
+        description: Premier jour du mois observé.
+      - name: pays_importateur
+        description: Libellé de l'importateur selon le flux.
+      - name: pays_exportateur
+        description: Libellé de l'exportateur selon le flux.
+      - name: pays_importateur_code
+        description: Code source de l'importateur selon le flux.
+      - name: pays_exportateur_code
+        description: Code source de l'exportateur selon le flux.
+      - name: pays_importateur_code_referentiel
+        description: Code canonique de l’importateur selon le flux.
+      - name: pays_exportateur_code_referentiel
+        description: Code canonique de l’exportateur selon le flux.
+      - name: pays_importateur_en_europe
+        description: Appartenance de l’importateur au périmètre européen du projet.
+      - name: pays_exportateur_en_europe
+        description: Appartenance de l’exportateur au périmètre européen du projet.
+      - name: valeur_en_euros
+        description: Valeur commerciale en euros.
+      - name: quantite_par_100kg
+        description: Masse en centaines de kilogrammes pour le jeu API.
+      - name: quantite_en_kg
+        description: Masse nette en kilogrammes.
+      - name: quantite_en_unites
+        description: Quantité complémentaire si l'unité vaut p/st.
+      - name: quantite_complementaire
+        description: Quantité complémentaire d'origine.
+      - name: unite_complementaire
+        description: Unité de la quantité complémentaire.
+      - name: niveau_partenaire
+        description: Niveau géographique du partenaire.
+      - name: annee
+        description: Année extraite du mois observé.
+      - name: declarant_dans_ue
+        description: Appartenance du déclarant à l'Union européenne.
+      - name: trade_type
+        description: Type de commerce des archives.
+      - name: stat_procedure
+        description: Procédure statistique des archives.
+      - name: api_updated
+        description: Date de mise à jour annoncée par l'API.
+      - name: extracted_at
+        description: Date et heure d'extraction.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - source_dataset
+              - declarant_code
+              - partenaire_identifiant
+              - product_code
+              - mois
+              - flow_code
+              - trade_type
+              - stat_procedure

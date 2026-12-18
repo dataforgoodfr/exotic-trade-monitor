@@ -1,0 +1,72 @@
+version: 2
+
+models:
+  - name: int_eurostat_echanges_hs6_pays
+    description: "Échanges Eurostat HS6 enrichis avec les codes canoniques des pays."
+    columns:
+      - name: source_dataset
+        description: Jeu Eurostat d’origine.
+        data_tests:
+          - not_null
+      - name: declarant_code
+        description: Code Eurostat du déclarant.
+      - name: declarant_code_referentiel
+        description: Code canonique du déclarant.
+      - name: declarant_en_europe
+        description: Appartenance du déclarant au périmètre européen du projet.
+      - name: declarant
+        description: Libellé du déclarant.
+      - name: partenaire
+        description: Libellé du partenaire ; peut désigner un agrégat.
+      - name: partenaire_code_referentiel
+        description: Code canonique du partenaire obtenu par son libellé source.
+      - name: partenaire_en_europe
+        description: Appartenance du partenaire au périmètre européen du projet.
+      - name: product_code
+        description: Code produit HS6 conservé en texte.
+      - name: product
+        description: Libellé du produit.
+      - name: flow_code
+        description: "Sens du flux : 1 = importation, 2 = exportation."
+      - name: mois
+        description: Premier jour du mois observé.
+      - name: pays_importateur
+        description: Libellé de l'importateur selon le flux.
+      - name: pays_exportateur
+        description: Libellé de l'exportateur selon le flux.
+      - name: pays_importateur_code
+        description: Code source de l'importateur selon le flux.
+      - name: pays_exportateur_code
+        description: Code source de l'exportateur selon le flux.
+      - name: pays_importateur_code_referentiel
+        description: Code canonique de l’importateur selon le flux.
+      - name: pays_exportateur_code_referentiel
+        description: Code canonique de l’exportateur selon le flux.
+      - name: pays_importateur_en_europe
+        description: Appartenance de l’importateur au périmètre européen du projet.
+      - name: pays_exportateur_en_europe
+        description: Appartenance de l’exportateur au périmètre européen du projet.
+      - name: valeur_en_euros
+        description: Valeur commerciale en euros.
+      - name: quantite_en_kg
+        description: Masse nette en kilogrammes.
+      - name: niveau_partenaire
+        description: Niveau géographique du partenaire.
+      - name: annee
+        description: Année extraite du mois observé.
+      - name: declarant_dans_ue
+        description: Appartenance du déclarant à l'Union européenne.
+      - name: api_updated
+        description: Date de mise à jour annoncée par l'API.
+      - name: extracted_at
+        description: Date et heure d'extraction.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - source_dataset
+              - declarant_code
+              - partenaire
+              - product_code
+              - mois
+              - flow_code

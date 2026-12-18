@@ -1,0 +1,69 @@
+version: 2
+
+models:
+  - name: int_cites_echanges
+    description: "Échanges CITES enrichis avec les codes canoniques des pays."
+    columns:
+      - name: id
+        description: "Identifiant de l'échange CITES."
+        data_tests:
+          - not_null
+          - unique
+      - name: year
+        description: "Année de l'échange."
+      - name: appendix
+        description: "Appendice CITES."
+      - name: taxon
+        description: "Nom scientifique déclaré."
+      - name: class
+        description: "Classe taxonomique."
+      - name: order
+        description: "Ordre taxonomique."
+      - name: family
+        description: "Famille taxonomique."
+      - name: genus
+        description: "Genre taxonomique."
+      - name: term
+        description: "Nature du spécimen."
+      - name: quantity
+        description: "Quantité déclarée."
+      - name: unit
+        description: "Unité de la quantité."
+      - name: importer
+        description: "Code CITES brut de l'importateur."
+      - name: importer_code_referentiel
+        description: "Code canonique de l'importateur ; NULL si inconnu ou agrégat."
+      - name: importer_en_europe
+        description: "Appartenance de l'importateur au périmètre européen."
+      - name: importer_type_code
+        description: "Nature de la valeur source de l'importateur."
+      - name: exporter
+        description: "Code CITES brut de l'exportateur."
+      - name: exporter_code_referentiel
+        description: "Code canonique de l'exportateur ; NULL si inconnu ou agrégat."
+      - name: exporter_en_europe
+        description: "Appartenance de l'exportateur au périmètre européen."
+      - name: exporter_type_code
+        description: "Nature de la valeur source de l'exportateur."
+      - name: origin
+        description: "Code CITES brut du pays d'origine."
+      - name: origin_code_referentiel
+        description: "Code canonique du pays d'origine ; NULL si inconnu ou agrégat."
+      - name: origin_en_europe
+        description: "Appartenance du pays d'origine au périmètre européen."
+      - name: origin_type_code
+        description: "Nature de la valeur source du pays d'origine."
+      - name: purpose
+        description: "Finalité de l'échange."
+      - name: source
+        description: "Origine biologique du spécimen."
+      - name: reporter_type
+        description: "Type de déclarant."
+      - name: import_permit_random_id
+        description: "Identifiant aléatoire du permis d'importation."
+      - name: export_permit_random_id
+        description: "Identifiant aléatoire du permis d'exportation."
+      - name: origin_permit_random_id
+        description: "Identifiant aléatoire du permis d'origine."
+      - name: ifs_permit_random_id
+        description: "Identifiant aléatoire du permis IFS."
