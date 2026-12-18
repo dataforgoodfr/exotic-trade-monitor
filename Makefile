@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install install-ingestion test ingest ingest-changed dbt-deps dbt-run dbt-test dbt-build dbt-docs dbt-check lint jupyter marimo duckdb-ui
+.PHONY: help install install-ingestion test ingest ingest-changed dbt-deps dbt-run dbt-test dbt-build dbt-docs dbt-check lint jupyter marimo duckdb-ui download-inputs
 
 SOURCES ?=
 
@@ -20,6 +20,9 @@ ingest: ## Run data ingestion (all sources, or e.g. make ingest SOURCES=cites_wi
 
 ingest-changed: ## Run only local ingestion sources affected by git changes
 	uv run ingest --changed
+
+download-inputs: ## Download source data files from Cellar into dbt_ETM/input_sources
+	uv run download-inputs
 
 dbt-deps: ## Install dbt packages
 	cd dbt_ETM && uv run dbt deps
