@@ -1,15 +1,14 @@
 -- raw_speciesplus_eu_listings
 
 SELECT
-    CONCAT(
-        taxon_concept_id,
-        '',
-        id
-    ) AS eu_listing_id,
-    id AS eu_listing_official_code,
+    {{ dbt_utils_generate_surrogate_key([
+        'taxon_concept_id',
+        'id'
+    ]) }} AS eu_listings_pk,
+    id AS eu_listings_id,
     taxon_concept_id,
     party_iso_code_2 AS eu_listings_party_iso_code_2,
-    hash_annotation_symbol AS eu_listings_hash_annotation_hash_annotation_symbol,
+    hash_annotation_symbol AS eu_listings_hash_annotation_symbol,
     annex,
     change_type,
     party_name AS eu_listings_party_name,
