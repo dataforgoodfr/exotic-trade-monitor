@@ -284,6 +284,30 @@ make test
 
 ## Transformation des données
 
+### Référentiel géographique
+
+Le périmètre commun des 48 pays européens est maintenu dans
+`dbt_ETM/seeds/referentiel_pays_europe.csv`. Les codes de source particuliers
+(territoires, alias, valeurs inconnues et agrégats) sont documentés dans
+`dbt_ETM/seeds/correspondances_codes_geo.csv`.
+
+Pour ajouter un pays, modifier la seed principale. Pour ajouter un code ou alias
+spécifique à une source, ajouter une ligne dans la seed des correspondances en
+précisant la source, le code ou libellé original, le code de référence éventuel et
+le statut européen. Conserver les codes d'origine dans les données brutes.
+
+Les contrôles dbt vérifient que les codes CITES et Eurostat observés sont mappés
+ou explicitement classés. Les modèles `int_cites_echanges` et
+`int_eurostat_echanges_*_pays` exposent les codes canoniques et l'appartenance à
+l'Europe, sans modifier les données brutes. Pour recharger le référentiel et
+reconstruire la base :
+
+```bash
+cd dbt_ETM
+uv run dbt seed
+uv run dbt build
+```
+
 ### Utilisation de dbt
 
 Il faut toujours être dans le dossier `dbt_ETM` pour lancer les commandes `dbt` directement (ou utiliser `make dbt-*` depuis la racine).

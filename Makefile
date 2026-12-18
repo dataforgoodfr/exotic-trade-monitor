@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install install-ingestion test ingest ingest-changed dbt-deps dbt-run dbt-test dbt-build dbt-docs dbt-check lint jupyter marimo duckdb-ui
+.PHONY: help install install-ingestion test ingest ingest-changed dbt-deps dbt-seed dbt-run dbt-test dbt-build dbt-docs dbt-check lint jupyter marimo duckdb-ui
 
 SOURCES ?=
 
@@ -23,6 +23,9 @@ ingest-changed: ## Run only local ingestion sources affected by git changes
 
 dbt-deps: ## Install dbt packages
 	cd dbt_ETM && uv run dbt deps
+
+dbt-seed: ## Load dbt seed files
+	cd dbt_ETM && uv run dbt seed
 
 dbt-run: ## Run dbt models
 	cd dbt_ETM && uv run dbt run

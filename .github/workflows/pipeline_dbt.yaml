@@ -73,6 +73,7 @@ jobs:
           cd dbt_ETM
           uv run dbt deps
           uv run dbt parse
+          uv run dbt seed
           uv run dbt run
           uv run dbt test
           uv run dbt docs generate
