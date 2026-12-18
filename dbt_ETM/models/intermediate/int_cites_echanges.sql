@@ -11,14 +11,17 @@ SELECT
     origin.type_code AS origin_type_code
 FROM {{ ref('raw_cites') }} AS cites
 LEFT JOIN {{ ref('int_pays_codes') }} AS importer
-    ON importer.source = 'CITES'
-    AND importer.mapping_key LIKE 'CITES:CODE:%'
-    AND importer.code_source = NULLIF(TRIM(cites.importer), '')
+    ON
+        importer.source = 'CITES'
+        AND importer.mapping_key LIKE 'CITES:CODE:%'
+        AND importer.code_source = NULLIF(TRIM(cites.importer), '')
 LEFT JOIN {{ ref('int_pays_codes') }} AS exporter
-    ON exporter.source = 'CITES'
-    AND exporter.mapping_key LIKE 'CITES:CODE:%'
-    AND exporter.code_source = NULLIF(TRIM(cites.exporter), '')
+    ON
+        exporter.source = 'CITES'
+        AND exporter.mapping_key LIKE 'CITES:CODE:%'
+        AND exporter.code_source = NULLIF(TRIM(cites.exporter), '')
 LEFT JOIN {{ ref('int_pays_codes') }} AS origin
-    ON origin.source = 'CITES'
-    AND origin.mapping_key LIKE 'CITES:CODE:%'
-    AND origin.code_source = NULLIF(TRIM(cites.origin), '')
+    ON
+        origin.source = 'CITES'
+        AND origin.mapping_key LIKE 'CITES:CODE:%'
+        AND origin.code_source = NULLIF(TRIM(cites.origin), '')

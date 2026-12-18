@@ -22,20 +22,22 @@ SELECT
     END AS pays_exportateur_en_europe
 FROM {{ ref('int_eurostat_echanges_nc8') }} AS exchanges
 LEFT JOIN {{ ref('int_pays_codes') }} AS reporter_map
-    ON reporter_map.source = 'EUROSTAT'
-    AND reporter_map.mapping_key LIKE 'EUROSTAT:CODE:%'
-    AND reporter_map.code_source = exchanges.declarant_code
+    ON
+        reporter_map.source = 'EUROSTAT'
+        AND reporter_map.mapping_key LIKE 'EUROSTAT:CODE:%'
+        AND exchanges.declarant_code = reporter_map.code_source
 LEFT JOIN {{ ref('int_pays_codes') }} AS partner_map
-    ON partner_map.source = 'EUROSTAT'
-    AND (
-        (
-            exchanges.partenaire_code IS NOT NULL
-            AND partner_map.mapping_key LIKE 'EUROSTAT:CODE:%'
-            AND partner_map.code_source = exchanges.partenaire_code
+    ON
+        partner_map.source = 'EUROSTAT'
+        AND (
+            (
+                exchanges.partenaire_code IS NOT NULL
+                AND partner_map.mapping_key LIKE 'EUROSTAT:CODE:%'
+                AND exchanges.partenaire_code = partner_map.code_source
+            )
+            OR (
+                exchanges.partenaire_code IS NULL
+                AND partner_map.mapping_key LIKE 'EUROSTAT:LABEL:%'
+                AND exchanges.partenaire = partner_map.libelle_source
+            )
         )
-        OR (
-            exchanges.partenaire_code IS NULL
-            AND partner_map.mapping_key LIKE 'EUROSTAT:LABEL:%'
-            AND partner_map.libelle_source = exchanges.partenaire
-        )
-    )

@@ -22,10 +22,12 @@ SELECT
     END AS pays_exportateur_en_europe
 FROM {{ ref('int_eurostat_echanges_hs6') }} AS exchanges
 LEFT JOIN {{ ref('int_pays_codes') }} AS reporter_map
-    ON reporter_map.source = 'EUROSTAT'
-    AND reporter_map.mapping_key LIKE 'EUROSTAT:CODE:%'
-    AND reporter_map.code_source = exchanges.declarant_code
+    ON
+        reporter_map.source = 'EUROSTAT'
+        AND reporter_map.mapping_key LIKE 'EUROSTAT:CODE:%'
+        AND exchanges.declarant_code = reporter_map.code_source
 LEFT JOIN {{ ref('int_pays_codes') }} AS partner_map
-    ON partner_map.source = 'EUROSTAT'
-    AND partner_map.mapping_key LIKE 'EUROSTAT:LABEL:%'
-    AND partner_map.libelle_source = exchanges.partenaire
+    ON
+        partner_map.source = 'EUROSTAT'
+        AND partner_map.mapping_key LIKE 'EUROSTAT:LABEL:%'
+        AND exchanges.partenaire = partner_map.libelle_source
