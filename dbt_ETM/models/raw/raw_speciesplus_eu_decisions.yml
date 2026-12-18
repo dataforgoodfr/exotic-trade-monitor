@@ -8,15 +8,15 @@ models:
           arguments:
             combination_of_columns:
               - taxon_concept_id
-              - eu_decision_official_code
+              - eu_decision_id
     columns:
-      - name: eu_decision_id
-        description: "Identifiant composé de taxon_concept_id et eu_decision_official_code."
+      - name: eu_decision_pk
+        description: "Identifiant composé de taxon_concept_id et eu_decision_id."
         data_tests:
           - not_null
           - unique
 
-      - name: eu_decision_official_code
+      - name: eu_decision_id
         description: "Identifiant de la décision européenne.
         NB : Ces enregistrements peuvent être hérités d’un niveau taxonomique supérieur.
         Cette valeur est donc transmise par héritage, et un même enregistrement peut être renvoyé dans différents contextes."
