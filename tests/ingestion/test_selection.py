@@ -143,6 +143,7 @@ def test_real_ingestion_package_invariants() -> None:
         "cites_with_storage",
         "eurostat_with_storage",
         "iucn",
+        "species_plus_with_storage",
     ]
     assert affected_sources(source_modules, ["ingestion/config.py"]) == [
         "eurostat",
@@ -150,6 +151,7 @@ def test_real_ingestion_package_invariants() -> None:
         "cites_with_storage",
         "eurostat_with_storage",
         "iucn",
+        "species_plus_with_storage",
     ]
     assert affected_sources(source_modules, ["ingestion/sources/eurostat/bulk.py"]) == [
         "eurostat",

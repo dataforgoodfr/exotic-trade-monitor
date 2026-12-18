@@ -6,6 +6,7 @@ from ingestion.sources import (
     eurostat_with_storage,
     iucn,
     species_plus,
+    species_plus_with_storage,
 )
 
 DEFAULT_SOURCES: dict[str, Callable[[], None]] = {
@@ -17,6 +18,7 @@ PUBLISHED_SOURCES: dict[str, Callable[[], None]] = {
     "cites_with_storage": cites_with_storage.run,
     "eurostat_with_storage": eurostat_with_storage.run,
     "iucn": iucn.run,
+    "species_plus_with_storage": species_plus_with_storage.run,
 }
 
 SOURCES: dict[str, Callable[[], None]] = {
