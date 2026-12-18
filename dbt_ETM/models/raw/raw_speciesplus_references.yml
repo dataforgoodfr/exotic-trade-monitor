@@ -2,8 +2,27 @@ version: 2
 
 models:
   - name: raw_speciesplus_references
-    description: "Références bibliographiques associées aux concepts taxonomiques Species+."
+    description: "Liste des références associées à un concept taxonomique donné : références standard de la CITES ou de la CMS,
+    le cas échéant, ainsi que d'autres références issues de la littérature scientifique relatives au nom de l'espèce ou à sa
+    répartition géographique."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - taxon_concept_id
+              - reference_id
     columns:
+      - name: reference_pk
+        description: "Identifiant composé de taxon_concept_id et reference_id."
+        data_tests:
+          - not_null
+          - unique
+
+      - name: reference_id
+        description: "Identifiant de la référence. Exemple 45709, 43440"
+        data_tests:
+          - not_null
+
       - name: taxon_concept_id
         description: "Identifiant du concept taxonomique parent."
         data_tests:
@@ -12,9 +31,19 @@ models:
               arguments:
                 to: ref('raw_speciesplus')
                 field: id
-      - name: id
-        description: "Identifiant de la référence."
+
       - name: citation
-        description: "Citation bibliographique."
+        description: "Citation bibliographique. Exemple : Taxonomic Checklist of Amphibian Species listed in the CITES Appendices
+        and the Annexes of EC Regulation 338/97. Species information extracted from Frost, D.R. (Ed.) 2015. Amphibian Species of the
+        World: a taxonomic and geographic reference, an online reference, version 6.0 as of May 2015 with additional comments by the Nomenclature
+        Specialist of the CITES Animals Committee. See Annex 5 of CoP17 Doc. 81.1 at https://cites.org/sites/default/files/eng/cop/17/WorkingDocs/E-CoP17-81-01-A5.pdf"
+        data_tests:
+          - not_null
+
       - name: is_standard
-        description: "Indique si la référence est une référence standard."
+        description: "Indicateur booléen précisant s’il s’agit d’une référence standard de la CITES. Exemple : TRUE, FALSE"
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [ true, false ]

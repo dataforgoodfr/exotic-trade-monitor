@@ -2,8 +2,22 @@ version: 2
 
 models:
   - name: raw_speciesplus_distribution_references
-    description: "Références bibliographiques associées aux distributions Species+."
+    description: "Table de liaison entre les pays de répartition (Distributions) et les articles scientifiques (References)."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - taxon_concept_id
+              - distribution_id
+              - reference
+
     columns:
+      - name: distribution_reference_pk
+        description: "Identifiant composé de taxon_concept_id, distribution_id  et reference."
+        data_tests:
+          - not_null
+          - unique
+
       - name: taxon_concept_id
         description: "Identifiant du concept taxonomique parent."
         data_tests:
@@ -12,6 +26,7 @@ models:
               arguments:
                 to: ref('raw_speciesplus')
                 field: id
+
       - name: distribution_id
         description: "Identifiant de la distribution associée."
         data_tests:
@@ -19,6 +34,11 @@ models:
           - relationships:
               arguments:
                 to: ref('raw_speciesplus_distributions')
-                field: id
+                field: distribution_id
+
       - name: reference
-        description: "Référence bibliographique de la distribution."
+        description: "Liste des citations. Exemple : Olivieri, G., Zimmermann, E., Randrianambinina, B.,
+         Rasoloharijaona, S., Rakotondravony, D., Guschanski, K. and Radespiel, U. 2007. The ever-increasing
+         diversity in mouse lemurs: three new species in north and northwestern Madagascar. Molecular Phylogenetics and Evolution: 43: 309-327."
+        data_tests:
+          - not_null

@@ -3,7 +3,24 @@ version: 2
 models:
   - name: raw_speciesplus_accepted_names
     description: "Noms acceptés associés aux concepts taxonomiques Species+."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - taxon_concept_id
+              - accepted_name_id
     columns:
+      - name: accepted_name_pk
+        description: "Identifiant composé de taxon_concept_id et accepted_name_id."
+        data_tests:
+          - not_null
+          - unique
+
+      - name: accepted_name_id
+        description: "Identifiant du nom accepté."
+        data_tests:
+          - not_null
+
       - name: taxon_concept_id
         description: "Identifiant du concept taxonomique parent."
         data_tests:
@@ -12,11 +29,12 @@ models:
               arguments:
                 to: ref('raw_speciesplus')
                 field: id
-      - name: id
-        description: "Identifiant du nom accepté."
+
       - name: full_name
         description: "Nom scientifique accepté."
+
       - name: author_year
         description: "Auteur et année du nom accepté."
+
       - name: rank
         description: "Rang taxonomique du nom accepté."
