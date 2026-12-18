@@ -1,0 +1,39 @@
+version: 2
+
+models:
+  - name: int_pays_codes
+    description: "Correspondance des codes et libellés CITES et Eurostat vers le référentiel commun."
+    columns:
+      - name: mapping_key
+        description: "Clé unique de la correspondance par source et code ou libellé."
+        data_tests:
+          - not_null
+          - unique
+      - name: source
+        description: "Source d'origine du code."
+        data_tests:
+          - not_null
+      - name: code_source
+        description: "Code tel que fourni par la source ; NULL pour les correspondances par libellé."
+      - name: libelle_source
+        description: "Libellé source, utilisé notamment pour les agrégats Eurostat."
+      - name: code_referentiel
+        description: "Code canonique ; NULL pour les inconnus et agrégats."
+      - name: libelle_referentiel
+        description: "Libellé canonique."
+      - name: en_europe
+        description: "Appartenance au périmètre européen du projet."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['oui', 'non', 'inconnu']
+      - name: type_code
+        description: "Nature de la valeur source."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['pays', 'territoire', 'alias', 'inconnu', 'agregat']
+      - name: remarque
+        description: "Note expliquant une correspondance particulière."

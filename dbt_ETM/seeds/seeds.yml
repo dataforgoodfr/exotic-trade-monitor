@@ -1,0 +1,69 @@
+version: 2
+
+seeds:
+  - name: referentiel_pays_europe
+    description: "Référentiel Code Animal des 48 pays et territoires européens."
+    columns:
+      - name: code_referentiel
+        description: "Code canonique utilisé pour rapprocher les sources."
+        data_tests:
+          - not_null
+          - unique
+      - name: lbl_referentiel
+        description: "Libellé canonique du pays ou territoire."
+        data_tests:
+          - not_null
+      - name: code_eurostat
+        description: "Code pays fourni par Eurostat."
+        data_tests:
+          - not_null
+          - unique
+      - name: lbl_eurostat
+        description: "Libellé du pays fourni par Eurostat."
+        data_tests:
+          - not_null
+      - name: code_cites
+        description: "Code pays CITES ; peut être absent si la source ne fournit pas de code."
+        data_tests:
+          - unique
+      - name: lbl_cites
+        description: "Libellé CITES du pays ou territoire."
+      - name: en_europe
+        description: "Indique si le pays fait partie du périmètre européen du projet."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['oui']
+
+  - name: correspondances_codes_geo
+    description: "Codes de source particuliers, alias, territoires, agrégats et codes hors Europe."
+    columns:
+      - name: source
+        description: "Source concernée : CITES, EUROSTAT ou TOUTES pour un code commun."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['CITES', 'EUROSTAT', 'TOUTES']
+      - name: code_source
+        description: "Code fourni par la source ; vide pour une catégorie connue par son libellé."
+      - name: libelle_source
+        description: "Libellé source, notamment pour les agrégats Eurostat."
+      - name: code_referentiel
+        description: "Code canonique associé, vide si la valeur n'est pas un pays."
+      - name: libelle_referentiel
+        description: "Libellé canonique associé."
+      - name: en_europe
+        description: "Périmètre géographique : oui, non ou inconnu."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['oui', 'non', 'inconnu']
+      - name: type_code
+        description: "Nature de la valeur source."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['alias', 'territoire', 'inconnu', 'agregat']
+      - name: remarque
+        description: "Précision sur la correspondance."
