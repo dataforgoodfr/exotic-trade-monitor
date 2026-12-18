@@ -8,9 +8,15 @@ models:
           arguments:
             combination_of_columns:
               - taxon_concept_id
-              - cities_listings_id
+              - cites_listings_id
     columns:
-      - name: cities_listings_id
+      - name: cites_listings_pk
+        description: "Identifiant composé de taxon_concept_id et cities_listings_id."
+        data_tests:
+          - not_null
+          - unique
+
+      - name: cites_listings_id
         description: "Identifiant du classement CITES."
         data_tests:
           - not_null
@@ -73,6 +79,9 @@ models:
       - name: cites_listings_annotation
         description: "Annotation associée au classement CITES."
 
+      - name: cites_listings_hash_annotation_note
+        description: "Texte de l’annotation. Exemple : Excluding parts and derivatives, other than eggs, Logs, sawn wood and veneer sheets "
+
       - name: is_current
         description: "Indicateur booléen précisant si la modification de l’inscription est à jour.."
         data_tests:
@@ -89,6 +98,3 @@ models:
           - dbt_utils.expression_is_true:
               arguments:
                 expression: "::VARCHAR ~ '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'"
-
-      - name: hash_annotation_note
-        description: "Texte de l’annotation. Exemple : Excluding parts and derivatives, other than eggs, Logs, sawn wood and veneer sheets "

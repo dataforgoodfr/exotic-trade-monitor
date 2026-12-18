@@ -1,12 +1,11 @@
 -- raw_speciesplus_cites_listings
 
 SELECT
-    CONCAT(
-        taxon_concept_id,
-        '',
-        id
-    ) AS cities_listing_id,
-    id AS cities_listing_official_code,
+    {{ dbt_utils_generate_surrogate_key([
+        'taxon_concept_id',
+        'id'
+    ]) }} AS cites_listings_pk,
+    id AS cites_listings_id,
     taxon_concept_id,
     party_iso_code_2 AS cites_listings_party_iso_code_2,
     hash_annotation_symbol AS cites_listings_hash_annotation_symbol,
