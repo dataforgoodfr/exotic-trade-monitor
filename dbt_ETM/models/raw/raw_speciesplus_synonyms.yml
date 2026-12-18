@@ -9,15 +9,15 @@ models:
           arguments:
             combination_of_columns:
               - taxon_concept_id
-              - synonym_official_code
+              - synonym_id
     columns:
-      - name: synonym_id
-        description: "Identifiant composé de taxon_concept_id et synonym_official_code."
+      - name: synonym_pk
+        description: "Identifiant composé de taxon_concept_id et synonym_id."
         data_tests:
           - not_null
           - unique
 
-      - name: synonym_official_code
+      - name: synonym_id
         description: "Identifiant du synonyme. Exemple: 37341, 66948"
         data_tests:
           - not_null
