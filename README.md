@@ -286,61 +286,12 @@ make test
 
 ### Référentiel géographique
 
-Les deux fichiers CSV du référentiel sont conservés dans le stockage Cellar,
-bucket `extract`, dossier `depot_manuel/ref_country` :
-
-- `referentiel_pays_europe.csv` : les 48 pays et leurs codes principaux ;
-- `correspondances_codes_geo.csv` : les alias, territoires, valeurs inconnues et agrégats.
-
-Pour ajouter ou corriger un pays, modifier `referentiel_pays_europe.csv`. Pour
-ajouter un code propre à une source, modifier `correspondances_codes_geo.csv` en
-indiquant la source, le code ou libellé d'origine, le code de référence éventuel
-et le statut européen. Garder les deux noms de fichiers et leurs en-têtes.
-
-Pour les modifier depuis un poste configuré avec les identifiants Cellar dans
-`.env`, télécharger les fichiers, les éditer localement, puis les renvoyer au
-même emplacement :
-
-```bash
-set -a
-source .env
-set +a
-export AWS_ACCESS_KEY_ID="$CLEVER_KEY_ID"
-export AWS_SECRET_ACCESS_KEY="$CLEVER_KEY_SECRET"
-export AWS_DEFAULT_REGION=par
-
-mkdir -p dbt_ETM/input_sources/depot_manuel/ref_country
-aws s3 cp s3://extract/depot_manuel/ref_country/referentiel_pays_europe.csv \
-  dbt_ETM/input_sources/depot_manuel/ref_country/referentiel_pays_europe.csv \
-  --endpoint-url https://cellar-c2.services.clever-cloud.com
-aws s3 cp s3://extract/depot_manuel/ref_country/correspondances_codes_geo.csv \
-  dbt_ETM/input_sources/depot_manuel/ref_country/correspondances_codes_geo.csv \
-  --endpoint-url https://cellar-c2.services.clever-cloud.com
-
-# Après avoir modifié le ou les fichiers :
-aws s3 cp dbt_ETM/input_sources/depot_manuel/ref_country/referentiel_pays_europe.csv \
-  s3://extract/depot_manuel/ref_country/referentiel_pays_europe.csv \
-  --endpoint-url https://cellar-c2.services.clever-cloud.com
-aws s3 cp dbt_ETM/input_sources/depot_manuel/ref_country/correspondances_codes_geo.csv \
-  s3://extract/depot_manuel/ref_country/correspondances_codes_geo.csv \
-  --endpoint-url https://cellar-c2.services.clever-cloud.com
-```
-
-Les modèles `raw_referentiel_pays_europe` et `raw_correspondances_codes_geo`
-lisent et testent ces fichiers. `int_pays_codes` rassemble leurs correspondances.
-Les modèles `int_cites_echanges` et `int_eurostat_echanges_*_pays` exposent les
-codes canoniques et le statut européen pour les analystes, sans modifier les
-données brutes. Les tests dbt vérifient le nombre de pays et la couverture des
-codes CITES et Eurostat observés. Pour reconstruire la base :
-
-```bash
-cd dbt_ETM
-uv run dbt build
-```
-
-Pour travailler avec une copie locale des CSV, les placer dans
-`dbt_ETM/input_sources/depot_manuel/ref_country/`, puis lancer dbt avec
-`--vars '{"ref_country_input_path":"input_sources/depot_manuel/ref_country"}'`.
+Code Animal maintient le référentiel dans deux fichiers CSV stockés sur Cellar,
+dans `extract/depot_manuel/ref_country` : `referentiel_pays_europe.csv` décrit
+les pays de référence et `correspondances_codes_geo.csv` leurs codes spécifiques
+aux sources. Pour le mettre à jour, modifiez le fichier concerné et déposez sa
+nouvelle version au même emplacement. dbt lit ces fichiers lors de la
+reconstruction de la base.
 
 ### Utilisation de dbt
 
