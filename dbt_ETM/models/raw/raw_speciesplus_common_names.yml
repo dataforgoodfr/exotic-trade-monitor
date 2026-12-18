@@ -5,7 +5,6 @@ models:
     description: "Noms vernaculaires associés aux concepts taxonomiques Species+.
     Les noms communs ne sont fournis que pour les noms acceptés (name_status = A), pas pour les synonymes.
     Un taxon peut avoir plusieurs noms communs, y compris dans la même langue"
-    data_tests:
     columns:
       - name: taxon_concept_id
         description: "Identifiant du concept taxonomique parent."
