@@ -1,0 +1,44 @@
+version: 2
+
+models:
+  - name: raw_correspondances_codes_geo
+    description: Correspondances géographiques brutes lues depuis le CSV maintenu dans Cellar.
+    columns:
+      - name: source
+        description: "Source concernée : CITES, EUROSTAT ou TOUTES pour un code commun."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['CITES', 'EUROSTAT', 'TOUTES']
+      - name: code_source
+        description: Code tel que fourni par la source ; vide pour une correspondance connue par son libellé.
+      - name: libelle_source
+        description: Libellé source utilisé notamment pour les agrégats Eurostat.
+      - name: code_referentiel
+        description: Code canonique associé, vide si la valeur n'est pas un pays.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('raw_referentiel_pays_europe')
+                field: code_referentiel
+              config:
+                where: "en_europe = 'oui'"
+      - name: libelle_referentiel
+        description: Libellé canonique associé au code de référence.
+      - name: en_europe
+        description: "Périmètre géographique : oui, non ou inconnu."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['oui', 'non', 'inconnu']
+      - name: type_code
+        description: Nature de la valeur source.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['alias', 'territoire', 'inconnu', 'agregat']
+      - name: remarque
+        description: Précision sur la correspondance.

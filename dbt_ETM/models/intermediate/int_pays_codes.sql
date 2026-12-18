@@ -9,7 +9,7 @@ WITH codes_principaux AS (
         'pays' AS type_code,
         remarque,
         2 AS priorite
-    FROM {{ ref('referentiel_pays_europe') }}
+    FROM {{ ref('raw_referentiel_pays_europe') }}
 
     UNION ALL
 
@@ -23,7 +23,7 @@ WITH codes_principaux AS (
         'pays' AS type_code,
         remarque,
         2 AS priorite
-    FROM {{ ref('referentiel_pays_europe') }}
+    FROM {{ ref('raw_referentiel_pays_europe') }}
     WHERE code_cites IS NOT NULL
 ),
 
@@ -38,7 +38,7 @@ codes_complementaires AS (
         type_code,
         remarque,
         CASE WHEN source = 'TOUTES' THEN 1 ELSE 3 END AS priorite
-    FROM {{ ref('correspondances_codes_geo') }}
+    FROM {{ ref('raw_correspondances_codes_geo') }}
     WHERE source != 'TOUTES'
 
     UNION ALL
@@ -53,7 +53,7 @@ codes_complementaires AS (
         type_code,
         remarque,
         1 AS priorite
-    FROM {{ ref('correspondances_codes_geo') }}
+    FROM {{ ref('raw_correspondances_codes_geo') }}
     WHERE source = 'TOUTES'
 
     UNION ALL
@@ -68,7 +68,7 @@ codes_complementaires AS (
         type_code,
         remarque,
         1 AS priorite
-    FROM {{ ref('correspondances_codes_geo') }}
+    FROM {{ ref('raw_correspondances_codes_geo') }}
     WHERE source = 'TOUTES'
 ),
 
