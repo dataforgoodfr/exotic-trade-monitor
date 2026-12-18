@@ -2,7 +2,7 @@ version: 2
 
 models:
   - name: raw_speciesplus_distribution_tags
-    description: "Tags associés aux distributions Species+."
+    description: "Distingue une espèce indigène d'une espèce introduite ou éteinte dans le pays d'origine."
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -10,7 +10,14 @@ models:
               - taxon_concept_id
               - distribution_id
               - tag
+
     columns:
+      - name: distribution_tag_pk
+        description: "Identifiant composé de taxon_concept_id, distribution_id  et tag."
+        data_tests:
+          - not_null
+          - unique
+
       - name: taxon_concept_id
         description: "Identifiant du concept taxonomique parent."
         data_tests:
@@ -19,6 +26,7 @@ models:
               arguments:
                 to: ref('raw_speciesplus')
                 field: id
+
       - name: distribution_id
         description: "Identifiant de la distribution associée."
         data_tests:
@@ -26,6 +34,8 @@ models:
           - relationships:
               arguments:
                 to: ref('raw_speciesplus_distributions')
-                field: id
+                field: distribution_id
       - name: tag
-        description: "Tag descriptif de la distribution."
+        description: "balises ou étiquettes de répartition géographique, par exemple Native, Introduced, Extinct, Uncertain"
+        data_tests:
+          - not_null
