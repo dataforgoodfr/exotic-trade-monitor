@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: raw_virion_tax_table
+    description: "Table taxonomique brute combinant les hôtes vertébrés (5 031 taxons) et les virus (10 387 taxons) alignés sur NCBI et ICTV."
+    columns:
+      - name: tax_hash_id
+        description: "Hash identifiant de manière unique un taxon hôte ou virus (clé primaire)."
+        data_tests:
+          - unique
+          - not_null
+      - name: scientific_name
+        description: "Nom scientifique normalisé du taxon (nullable, ex. résolu uniquement au rang famille)."
+      - name: genus
+        description: "Genre taxonomique (nullable)."
+      - name: taxon_family
+        description: "Famille taxonomique (renommé depuis 'Family', détecté comme mot-clé par SQLFluff ; nullable)."
+      - name: taxon_order
+        description: "Ordre taxonomique (renommé depuis 'Order', mot réservé SQL ; nullable)."
+      - name: taxon_class
+        description: "Classe taxonomique (renommé depuis 'Class', mot réservé SQL ; nullable)."
+      - name: ncbi_tax_id
+        description: "Identifiant taxonomique NCBI (nullable ; 3 doublons présents dans la source, donc non testé unique)."
+      - name: ncbi_resolved
+        description: "Indique si le taxon est résolu dans la taxonomie NCBI ('NA' converti en NULL)."
+      - name: ictv_ratified
+        description: "Indique si le nom viral est ratifié par l'ICTV ('NA' converti en NULL ; NULL pour l'ensemble des hôtes)."

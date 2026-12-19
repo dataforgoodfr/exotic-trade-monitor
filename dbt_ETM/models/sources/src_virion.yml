@@ -1,0 +1,22 @@
+version: 2
+
+sources:
+  - name: src_virion
+    description: "Exports CSV bruts de la base VIRION (relations hôtes-virus, consortium Verena) stockés sur Cellar S3."
+    tables:
+      - name: db_table
+        description: "Référentiel des versions de bases sources compilées dans VIRION et de leurs DOI."
+        meta:
+          external_location: read_csv("s3://extract/virion/last_version/db_table.csv", all_varchar=true, header=true)
+      - name: ncbi_accession
+        description: "Numéros d'accession NCBI associés à chaque observation (relation 1-1 avec virion)."
+        meta:
+          external_location: read_csv("s3://extract/virion/last_version/ncbi_accession.csv", all_varchar=true, header=true)
+      - name: tax_table
+        description: "Table taxonomique combinant les hôtes vertébrés et les virus (alignée NCBI / ICTV)."
+        meta:
+          external_location: read_csv("s3://extract/virion/last_version/tax_table.csv", all_varchar=true, header=true)
+      - name: virion
+        description: "Table principale des observations hôte-virus (fichier source encodé en CP1252)."
+        meta:
+          external_location: read_csv("s3://extract/virion/last_version/virion.csv", all_varchar=true, header=true, encoding='CP1252')
