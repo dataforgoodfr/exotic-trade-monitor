@@ -7,14 +7,18 @@ models:
     informations sont disponibles."
 
     columns:
-      - name: distribution_id
-        description: "Identifiant de la distribution.Elle est considéré comme la clé primaire. Exemple : 15388, 194149"
+      - name: id
+        description: "Identifiant de la distribution.Elle est considéré comme la clé primaire.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : 15388, 194149"
         data_tests:
           - not_null
           - unique
 
       - name: taxon_concept_id
-        description: "Identifiant du concept taxonomique parent. Exemple : 14777"
+        description: "Identifiant unique du concept taxonomique Species+.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : 23, 24, 39426."
         data_tests:
           - not_null
           - relationships:
@@ -22,18 +26,24 @@ models:
                 to: ref('raw_speciesplus')
                 field: id
 
-      - name: distribution_iso_code2
-        description: "ISO 3166-1 alpha-2 du pays ou du territoire. Exemple: MP, ID"
+      - name: iso_code2
+        description: "ISO 3166-1 alpha-2 du pays ou du territoire.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple: MP, ID"
         data_tests:
           - not_null
 
       - name: name
-        description: "Nom du pays ou du territoire. Exemple : India, Northern Mariana Islands"
+        description: "Nom du pays ou du territoire.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : India, Northern Mariana Islands"
         data_tests:
           - not_null
 
       - name: type
-        description: "Type de distribution. L’un des deux : COUNTRY  ou TERRITORY."
+        description: "Type de distribution. L’un des deux : COUNTRY  ou TERRITORY.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : COUNTRY, TERRITORY"
         data_tests:
           - not_null
           - accepted_values:

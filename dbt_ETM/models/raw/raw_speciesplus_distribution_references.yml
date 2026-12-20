@@ -12,14 +12,10 @@ models:
               - reference
 
     columns:
-      - name: distribution_reference_pk
-        description: "Identifiant composé de taxon_concept_id, distribution_id  et reference."
-        data_tests:
-          - not_null
-          - unique
-
       - name: taxon_concept_id
-        description: "Identifiant du concept taxonomique parent."
+        description: "Identifiant unique du concept taxonomique Species+.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : 23, 24, 39426."
         data_tests:
           - not_null
           - relationships:
@@ -28,16 +24,20 @@ models:
                 field: id
 
       - name: distribution_id
-        description: "Identifiant de la distribution associée."
+        description: "Identifiant de la distribution associée.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : 32243, 19302."
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('raw_speciesplus_distributions')
-                field: distribution_id
+                field: id
 
       - name: reference
-        description: "Liste des citations. Exemple : Olivieri, G., Zimmermann, E., Randrianambinina, B.,
+        description: "Liste des citations.
+         Type : chaîne de caractères (VARCHAR).
+         Exemple : Olivieri, G., Zimmermann, E., Randrianambinina, B.,
          Rasoloharijaona, S., Rakotondravony, D., Guschanski, K. and Radespiel, U. 2007. The ever-increasing
          diversity in mouse lemurs: three new species in north and northwestern Madagascar. Molecular Phylogenetics and Evolution: 43: 309-327."
         data_tests:

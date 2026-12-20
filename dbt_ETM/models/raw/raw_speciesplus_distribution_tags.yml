@@ -12,14 +12,10 @@ models:
               - tag
 
     columns:
-      - name: distribution_tag_pk
-        description: "Identifiant composé de taxon_concept_id, distribution_id  et tag."
-        data_tests:
-          - not_null
-          - unique
-
       - name: taxon_concept_id
-        description: "Identifiant du concept taxonomique parent."
+        description: "Identifiant unique du concept taxonomique Species+.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : 23, 24, 39426."
         data_tests:
           - not_null
           - relationships:
@@ -28,14 +24,19 @@ models:
                 field: id
 
       - name: distribution_id
-        description: "Identifiant de la distribution associée."
+        description: "Identifiant de la distribution associée.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : 32243, 19302."
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('raw_speciesplus_distributions')
-                field: distribution_id
+                field: id
+
       - name: tag
-        description: "balises ou étiquettes de répartition géographique, par exemple Native, Introduced, Extinct, Uncertain"
+        description: "balises ou étiquettes de répartition géographique.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple Native, Introduced, Extinct, Uncertain"
         data_tests:
           - not_null
