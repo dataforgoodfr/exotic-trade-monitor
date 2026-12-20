@@ -9,21 +9,19 @@ models:
           arguments:
             combination_of_columns:
               - taxon_concept_id
-              - synonym_id
+              - id
     columns:
-      - name: synonym_pk
-        description: "Identifiant composé de taxon_concept_id et synonym_id."
-        data_tests:
-          - not_null
-          - unique
-
-      - name: synonym_id
-        description: "Identifiant du synonyme. Exemple: 37341, 66948"
+      - name: id
+        description: "Identifiant du synonyme.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple: 37341, 66948"
         data_tests:
           - not_null
 
       - name: taxon_concept_id
-        description: "Identifiant du concept taxonomique parent."
+        description: "Identifiant unique du concept taxonomique Species+
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : 23, 24, 39426."
         data_tests:
           - not_null
           - relationships:
@@ -32,15 +30,21 @@ models:
                 field: id
 
       - name: full_name
-        description: "Nom scientifique synonymique. Exemple : Millerichthys robustus"
+        description: "Nom scientifique synonymique.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : Millerichthys robustus"
         data_tests:
           - not_null
 
       - name: author_year
-        description: "Auteur et année de description du taxon. Exemples : J.J. Smith, Lindl., 1859. NB: l'année n'est pas toujours associé au nom de l'auteur."
+        description: "Auteur et année de description du taxon.
+        Type : chaîne de caractères (VARCHAR).
+        Exemples : J.J. Smith, Lindl., 1859. NB: l'année n'est pas toujours associé au nom de l'auteur."
 
       - name: rank
-        description: "Rang taxonomique du synonyme. Exemple : FAMILY, GENUS"
+        description: "Rang taxonomique du synonyme.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : FAMILY, GENUS"
         data_tests:
           - not_null
           - accepted_values:
