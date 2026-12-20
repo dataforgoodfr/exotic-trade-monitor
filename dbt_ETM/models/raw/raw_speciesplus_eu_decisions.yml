@@ -8,23 +8,22 @@ models:
           arguments:
             combination_of_columns:
               - taxon_concept_id
-              - eu_decision_id
+              - id
     columns:
-      - name: eu_decision_pk
-        description: "Identifiant composé de taxon_concept_id et eu_decision_id."
-        data_tests:
-          - not_null
-          - unique
-
-      - name: eu_decision_id
+      - name: id
         description: "Identifiant de la décision européenne.
         NB : Ces enregistrements peuvent être hérités d’un niveau taxonomique supérieur.
-        Cette valeur est donc transmise par héritage, et un même enregistrement peut être renvoyé dans différents contextes."
+        Cette valeur est donc transmise par héritage, et un même enregistrement peut être renvoyé dans différents contextes.
+
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : 4757, 33673."
         data_tests:
           - not_null
 
       - name: taxon_concept_id
-        description: "Identifiant du concept taxonomique parent."
+        description: "Identifiant unique du concept taxonomique Species+
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : 23, 24, 39426."
         data_tests:
           - not_null
           - relationships:
@@ -33,52 +32,79 @@ models:
                 field: id
 
       - name: notes
-        description: "Commentaires. Exemple : Avian species with source R should not be accepted. Individual cases with source W to be referred to the SRG"
+        description: "Commentaires.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : Avian species with source R should not be accepted. Individual cases with source W to be referred to the SRG"
 
       - name: eu_decision_type_name
-        description: "Nom du type de décision, par exemple : Suspension (a), Negative (négatif), No opinion (absence d’avis)."
+        description: "Nom du type de décision,
+        Type : chaîne de caractères (VARCHAR).
+        par exemple : Suspension (a), Negative (négatif), No opinion (absence d’avis)."
 
       - name: eu_decision_type_description
-        description: "Description complémentaire, si disponible. Exemple: referral to the SRG, no significant trade anticipated."
+        description: "Description complémentaire, si disponible.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple: referral to the SRG, no significant trade anticipated."
 
       - name: eu_decision_type_type
-        description: "L’une des valeurs suivantes : SUSPENSION, POSITIVE_OPINION, NEGATIVE_OPINION, NO_OPINION."
+        description: "L’une des valeurs suivantes : SUSPENSION, POSITIVE_OPINION, NEGATIVE_OPINION, NO_OPINION.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : SUSPENSION, POSITIVE_OPINION"
         data_tests:
           - accepted_values:
               arguments:
                 values: [ "SUSPENSION", "POSITIVE_OPINION", "NEGATIVE_OPINION", "NO_OPINION", "SRG_REFERRAL" ]
 
       - name: geo_entity_iso_code2
-        description: "Code ISO 3166-1 alpha-2 (code pays à deux lettres). Exemple : ZA, CA"
+        description: "Code ISO 3166-1 alpha-2 (code pays à deux lettres).
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : ZA, CA"
 
 
       - name: geo_entity_name
-        description: "Zone géographique à laquelle s’applique la décision. Nom du pays ou du territoire (traduit en fonction des paramètres régionaux). Exemple : Australia, Northern Mariana Islands"
+        description: "Zone géographique à laquelle s’applique la décision. Nom du pays ou du territoire
+        (traduit en fonction des paramètres régionaux).
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : Australia, Northern Mariana Islands"
 
       - name: geo_entity_type
-        description: "L’une des valeurs suivantes : COUNTRY (pays),  TERRITORY (territoire) ou AQUATIC_TERRITORY."
+        description: "L’une des valeurs suivantes : COUNTRY (pays),  TERRITORY (territoire) ou AQUATIC_TERRITORY.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : COUNTRY, TERRITORY"
         data_tests:
           - accepted_values:
               arguments:
                 values: [ 'COUNTRY', 'TERRITORY', 'AQUATIC_TERRITORY' ]
 
       - name: start_event_url
-        description: "URL du document. Exemple : https://circabc.europa.eu/sd/a/e5913353-b76e-46b7-9f87-fbb52ec28733/31_summary_srg.pdf"
+        description: "URL du document.
+        Type : chaîne de caractères (VARCHAR)
+        Exemple : https://circabc.europa.eu/sd/a/e5913353-b76e-46b7-9f87-fbb52ec28733/31_summary_srg.pdf"
 
       - name: source_code
-        description: "CITES trade code. Exemple : A, C"
+        description: "CITES trade code.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : A, C"
 
       - name: source_name
-        description: "Source à laquelle s’applique la décision. Nom (traduit en fonction des paramètres régionaux). Exemple : Wild, Ranched."
+        description: "Source à laquelle s’applique la décision. Nom (traduit en fonction des paramètres régionaux).
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : Wild, Ranched."
 
       - name: term_code
-        description: "Code du terme concerné. Exemple : BAR, COR"
+        description: "Code du terme concerné.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : BAR, COR"
 
       - name: term_name
-        description: "Terme auquel s’applique la décision. Nom du terme concerné. Exemple : bark, live"
+        description: "Terme auquel s’applique la décision. Nom du terme concerné.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : bark, live"
 
       - name: start_event_name
-        description: "Événement ayant entraîné la suspension. Nom de l’événement. Exemple : SRG 88 Soc, No 338/97"
+        description: "Événement ayant entraîné la suspension. Nom de l’événement.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : SRG 88 Soc, No 338/97"
         data_tests:
           - dbt_utils.expression_is_true:
               arguments:
@@ -86,7 +112,9 @@ models:
 
 
       - name: start_date
-        description: "Date d’entrée en vigueur de la décision. Exemple 2022-01-19 (YYYY-MM-DD)"
+        description: "Date d’entrée en vigueur de la décision.
+        Type : Date (YYYY-MM-DD)
+        Exemple 2022-01-19"
         data_tests:
           - not_null
           - dbt_utils.expression_is_true:
@@ -94,7 +122,9 @@ models:
                 expression: "::VARCHAR ~ '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'"
 
       - name: is_current
-        description: "Indicateur booléen précisant si la décision est actuellement en vigueur. Exemple : TRUE, FALSE"
+        description: "Indicateur booléen précisant si la décision est actuellement en vigueur.
+        Type : Booléen
+        Exemple : TRUE, FALSE"
         data_tests:
           - not_null
           - accepted_values:
@@ -102,7 +132,9 @@ models:
                 values: [ true, false ]
 
       - name: start_event_date
-        description: "Date de l’événement."
+        description: "Date de l’événement.
+        Type : Date (YYYY-MM-DD)
+        Exemple 2022-01-19"
         data_tests:
           - dbt_utils.expression_is_true:
               arguments:

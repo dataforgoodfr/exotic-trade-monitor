@@ -1,11 +1,7 @@
 -- raw_speciesplus_eu_decisions
 
 SELECT
-    {{ dbt_utils_generate_surrogate_key([
-        'taxon_concept_id',
-        'id'
-    ]) }} AS "eu_decision_pk",
-    "id" AS "eu_decision_id",
+    "id",
     "taxon_concept_id",
     "notes",
     "eu_decision_type_name",
