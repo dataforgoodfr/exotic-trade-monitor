@@ -2,12 +2,14 @@ version: 2
 
 models:
   - name: raw_speciesplus_common_names
-    description: "Noms vernaculaires associés aux concepts taxonomiques Species+.
+    description: "Noms communs (vernaculaires) des espèces dans plusieurs langues (fr, en, es...).
     Les noms communs ne sont fournis que pour les noms acceptés (name_status = A), pas pour les synonymes.
     Un taxon peut avoir plusieurs noms communs, y compris dans la même langue"
     columns:
       - name: taxon_concept_id
-        description: "Identifiant du concept taxonomique parent."
+        description: "Identifiant unique du concept taxonomique Species+.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : 23, 24, 39426."
         data_tests:
           - not_null
           - relationships:
@@ -16,9 +18,13 @@ models:
                 field: id
 
       - name: name
-        description: "Nom commun (vernaculaire) du taxon. Exemple : African Elephant"
+        description: "Nom commun (vernaculaire) du taxon.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : Animals, Fauna"
         data_tests:
           - not_null
 
       - name: language
-        description: "Code ISO 639-1 de la langue du nom. Exemple EN, FR"
+        description: "Code ISO 639-1 de la langue du nom.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple EN, FR"
