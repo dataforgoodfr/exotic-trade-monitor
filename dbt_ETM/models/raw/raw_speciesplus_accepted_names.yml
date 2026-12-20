@@ -2,27 +2,26 @@ version: 2
 
 models:
   - name: raw_speciesplus_accepted_names
-    description: "Noms acceptés associés aux concepts taxonomiques Species+."
+    description: "Noms acceptés associés aux concepts taxonomiques Species+. Table de correspondance rattachant les
+    noms scientifiques secondaires ou reclassés au nom officiel reconnu."
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns:
               - taxon_concept_id
-              - accepted_name_id
+              - id
     columns:
-      - name: accepted_name_pk
-        description: "Identifiant composé de taxon_concept_id et accepted_name_id."
-        data_tests:
-          - not_null
-          - unique
-
-      - name: accepted_name_id
-        description: "Identifiant du nom accepté."
+      - name: id
+        description: "Identifiant du nom accepté.
+        Type: chaîne de caractères (VARCHAR).
+        Exemple: 68369, 98245."
         data_tests:
           - not_null
 
       - name: taxon_concept_id
-        description: "Identifiant du concept taxonomique parent."
+        description: "Identifiant unique du concept taxonomique Species+. Elle est considéré aussi comme la clé primaire.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : 23, 24, 39426."
         data_tests:
           - not_null
           - relationships:
@@ -31,10 +30,25 @@ models:
                 field: id
 
       - name: full_name
-        description: "Nom scientifique accepté."
+        description: "Nom scientifique complet du taxon.
+        Type : chaîne de caractères (VARCHAR).
+        Exemples : Actinopteri, Rhinopristiformes."
+        data_tests:
+          - not_null
 
       - name: author_year
-        description: "Auteur et année du nom accepté."
+        description: "Auteur et année de description du taxon.
+        Type : chaîne de caractères (VARCHAR).
+        Exemples : Tschudi, 1838, (A. Berger) Riccob. NB: l'année n'est
+        pas toujours associé au nom de l'auteur."
 
       - name: rank
-        description: "Rang taxonomique du nom accepté."
+        description: "Rang taxonomique, sous forme de chaîne.
+        Type : chaîne de caractères (VARCHAR), 255 caractères maximum.
+        Exemples : SPECIES, KINGDOM."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['CLASS', 'FAMILY', 'GENUS', 'KINGDOM', 'ORDER', 'PHYLUM', 'SPECIES', 'SUBFAMILY', 'SUBSPECIES',
+                         'VARIETY']
