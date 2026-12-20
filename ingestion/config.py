@@ -105,6 +105,14 @@ class EurostatConfig(BaseModel):
         return value
 
 
+class SpeciesPlusConfig(BaseModel):
+    base_url: str
+    download_endpoint: str
+    timeout_seconds: float
+    reporter: str
+    output_dir: Path
+
+
 class CellarConfig(BaseModel):
     """Stockage S3 Clever Cloud (les clés restent dans .env)."""
 
@@ -121,6 +129,7 @@ class LoadConfig(BaseModel):
     iucn: IucnConfig
     cites: CitesConfig
     eurostat: EurostatConfig
+    species_plus: SpeciesPlusConfig
 
     @field_validator("input_sources", mode="after")
     @classmethod
@@ -145,6 +154,14 @@ class LoadConfig(BaseModel):
     @property
     def eurostat_output_dir(self) -> Path:
         return self.input_sources / self.eurostat.output_dir
+
+    @property
+    def species_plus_output_dir(self) -> Path:
+        return self.input_sources / self.species_plus.output_dir
+
+    @property
+    def species_plus_download_latest_url(self) -> str:
+        return self.species_plus.base_url + self.species_plus.download_endpoint
 
 
 def load_config() -> LoadConfig:
