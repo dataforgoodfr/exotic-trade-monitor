@@ -19,22 +19,29 @@ models:
     columns:
       - name: id
         description: "Identifiant unique du concept taxonomique Species+. Elle est considéré aussi comme la clé primaire.
-        Exemple : 23, 24, 39426"
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : 23, 24, 39426."
         data_tests:
           - unique
           - not_null
 
       - name: full_name
-        description: "Nom scientifique complet du taxon. Exemples : Animalia, Annelida."
+        description: "Nom scientifique complet du taxon.
+        Type : chaîne de caractères (VARCHAR), 255 caractères maximum.
+        Exemples : Animalia, Annelida."
         data_tests:
           - not_null
 
       - name: author_year
-        description: "Auteur et année de description du taxon. Exemples : J.J. Smith, Lindl., 1859. NB: l'année n'est
+        description: "Auteur et année de description du taxon.
+        Type : chaîne de caractères (VARCHAR), 255 caractères maximum.
+        Exemples : J.J. Smith, Lindl., 1859. NB: l'année n'est
         pas toujours associé au nom de l'auteur."
 
       - name: rank
-        description: "Rang taxonomique, sous forme de chaîne. Exemples : SPECIES, KINGDOM."
+        description: "Rang taxonomique, sous forme de chaîne.
+        Type : chaîne de caractères (VARCHAR), 255 caractères maximum.
+        Exemples : SPECIES, KINGDOM."
         data_tests:
           - not_null
           - accepted_values:
@@ -43,7 +50,9 @@ models:
                          'VARIETY']
 
       - name: name_status
-        description: "Statut du nom scientifique de l'espèce : A = accepté, S = synonyme."
+        description: "Statut du nom scientifique de l'espèce : A = accepté, S = synonyme.
+        Type : chaîne de caractères (VARCHAR), 255 caractères maximum.
+        Exemples : A, S."
         data_tests:
           - not_null
           - accepted_values:
@@ -66,7 +75,10 @@ models:
 
         NB: Lorsqu’un concept taxonomique est retiré des annexes, sa valeur devient NC. Lorsqu’un taxon fait l’objet d’une
         inscription différenciée dans plusieurs annexes (split-listed), sa valeur correspond
-        à une concaténation des symboles des annexes concernées, par exemple I/II/NC (uniquement pour les noms acceptés)."
+        à une concaténation des symboles des annexes concernées, par exemple I/II/NC (uniquement pour les noms acceptés).
+
+        Type : chaîne de caractères (VARCHAR), 255 caractères maximum.
+        Exemples : I, II, III, I/II/NC (uniquement pour les noms acceptés)."
         data_tests:
         - dbt_utils.expression_is_true:
             arguments:
@@ -93,6 +105,9 @@ models:
         NB: Lorsqu’un concept taxonomique est retiré des annexes, sa valeur devient NC. Lorsqu’un taxon fait l’objet d’une
         inscription différenciée dans plusieurs annexes (split-listed), sa valeur correspond à une concaténation des symboles
         des annexes concernées, par exemple A/B/NC (uniquement pour les noms acceptés).
+
+        Type : chaîne de caractères (VARCHAR), 255 caractères maximum.
+        Exemples : A, B, C, D, A/B/NC (uniquement pour les noms acceptés).
         "
         data_tests:
           - dbt_utils.expression_is_true:
@@ -101,7 +116,9 @@ models:
 
       - name: higher_taxa_kingdom
         description: "Règne du taxon. Le rang taxonomique le plus élevé présenté ici, qui classe l’organisme dans le règne
-        animal. Exemple : Animalia ou Plantae."
+        animal.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : Animalia ou Plantae."
         data_tests:
           - accepted_values:
               arguments:
@@ -110,6 +127,8 @@ models:
       - name: higher_taxa_phylum
         description: "Embranchement du taxon. Un groupe au sein du règne animal qui comprend tous les animaux possédant une
         colonne vertébrale ou une notochorde (une structure flexible qui soutient le corps) à un stade de leur développement.
+
+        Type : chaîne de caractères (VARCHAR).
         Exemple : Chordata ou Arthropoda."
         data_tests:
           - dbt_utils.expression_is_true:
@@ -117,14 +136,18 @@ models:
                     expression: "IS NULL OR regexp_matches(higher_taxa_phylum, '^[A-Z][a-z]+$')"
 
       - name: higher_taxa_class
-        description: "Classe du taxon. Exemple : Aves, Mammalia ou Insecta."
+        description: "Classe du taxon.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : Aves, Mammalia ou Insecta."
         data_tests:
           - dbt_utils.expression_is_true:
               arguments:
                 expression: "IS NULL OR regexp_matches(higher_taxa_phylum, '^[A-Z][a-z]+$')"
 
       - name: higher_taxa_order
-        description: "Ordre du taxon. Exemple : Primates ou Passeriformes."
+        description: "Ordre du taxon.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : Primates ou Passeriformes."
         data_tests:
           - dbt_utils.expression_is_true:
               arguments:
@@ -144,7 +167,11 @@ models:
 
       - name: active
         description: "Indique si le concept taxonomique est toujours d'actualité : true = taxon concept toujours,
-        false = taxon concept supprimé."
+        false = taxon concept supprimé.
+
+        Type : booléen
+        Exemple : true ou false.
+        "
         data_tests:
           - not_null
           - accepted_values:
