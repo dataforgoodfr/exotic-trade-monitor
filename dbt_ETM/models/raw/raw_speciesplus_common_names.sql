@@ -1,7 +1,7 @@
--- raw common_names
+-- raw_speciesplus_common_names
 
 SELECT
-    "taxon_concept_id",
-    "name",
-    "language"
+    name,
+    language,
+    taxon_concept_id
 FROM {{ source('src_speciesplus_common_names', 'common_names') }}
