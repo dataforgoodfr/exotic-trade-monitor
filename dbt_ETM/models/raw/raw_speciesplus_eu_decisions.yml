@@ -113,13 +113,12 @@ models:
 
       - name: start_date
         description: "Date d’entrée en vigueur de la décision.
-        Type : Date (YYYY-MM-DD)
-        Exemple 2022-01-19"
+        Type : Timestamp"
         data_tests:
           - not_null
           - dbt_utils.expression_is_true:
               arguments:
-                expression: "::VARCHAR ~ '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'"
+                expression: "start_date::VARCHAR ~ '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]) 00:00:00$'"
 
       - name: is_current
         description: "Indicateur booléen précisant si la décision est actuellement en vigueur.
@@ -133,9 +132,8 @@ models:
 
       - name: start_event_date
         description: "Date de l’événement.
-        Type : Date (YYYY-MM-DD)
-        Exemple 2022-01-19"
+        Type : Timestamp"
         data_tests:
           - dbt_utils.expression_is_true:
               arguments:
-                expression: "::VARCHAR ~ '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'"
+                expression: "start_event_date::VARCHAR ~ '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]) 00:00:00$'"

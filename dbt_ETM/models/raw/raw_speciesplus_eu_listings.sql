@@ -13,7 +13,7 @@ SELECT
     id,
     CAST(is_current AS BOOLEAN) AS is_current,
     COALESCE(
-        TRY_STRPTIME("effective_at", '%m/%d/%Y'),
-        TRY_STRPTIME("effective_at", '%Y-%m-%d')
-    ) AS "effective_at"
+        TRY_STRPTIME(effective_at, '%m/%d/%Y'),
+        TRY_STRPTIME(effective_at, '%Y-%m-%d')
+    ) AS effective_at
 FROM {{ source('src_speciesplus_eu_listings', 'eu_listings') }}

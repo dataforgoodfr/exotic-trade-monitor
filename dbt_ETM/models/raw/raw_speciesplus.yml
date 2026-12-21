@@ -142,7 +142,7 @@ models:
         data_tests:
           - dbt_utils.expression_is_true:
               arguments:
-                expression: "IS NULL OR regexp_matches(higher_taxa_phylum, '^[A-Z][a-z]+$')"
+                expression: "IS NULL OR regexp_matches(higher_taxa_class, '^[A-Z][a-z]+$')"
 
       - name: higher_taxa_order
         description: "Ordre du taxon.
@@ -151,14 +151,14 @@ models:
         data_tests:
           - dbt_utils.expression_is_true:
               arguments:
-                expression: "IS NULL OR regexp_matches(higher_taxa_phylum, '^[A-Z][a-z]+$')"
+                expression: "IS NULL OR regexp_matches(higher_taxa_order, '^[A-Z][a-z]+$')"
 
       - name: higher_taxa_family
         description: "Famille du taxon. Exemple : Orchidaceae ou Psittacidae."
         data_tests:
           - dbt_utils.expression_is_true:
               arguments:
-                expression: "IS NULL OR regexp_matches(higher_taxa_phylum, '^[A-Z][a-z]+$')"
+                expression: "IS NULL OR regexp_matches(higher_taxa_family, '^[A-Z][a-z]+$')"
 
       - name: updated_at
         description: "Date et heure de la dernière mise à jour dans taxon concept species+."
