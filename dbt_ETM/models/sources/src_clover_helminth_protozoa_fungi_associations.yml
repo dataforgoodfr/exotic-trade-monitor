@@ -1,0 +1,9 @@
+version: 2
+
+sources:
+  - name: src_clover_helminth_protozoa_fungi_associations
+    description: table d'association helminthes, protozoaires et champignons venant de CLOVER
+    tables:
+      - name: clover_helminth_protozoa_fungi_associations
+        meta:
+          external_location: read_csv('input_sources/clover/last_version/CLOVER_1.0_HelminthProtozoaFungi_AssociationsFlatFile.csv', all_varchar=true)
