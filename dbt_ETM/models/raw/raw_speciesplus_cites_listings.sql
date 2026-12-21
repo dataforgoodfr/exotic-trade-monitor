@@ -11,6 +11,7 @@ SELECT
     hash_annotation_note,
     taxon_concept_id,
     id,
+    CAST(is_current AS BOOLEAN) AS is_current,
     COALESCE(
         TRY_STRPTIME(effective_at, '%m/%d/%Y'),
         TRY_STRPTIME(effective_at, '%Y-%m-%d')
