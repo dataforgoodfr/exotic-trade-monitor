@@ -3,6 +3,17 @@ version: 2
 models:
   - name: raw_correspondances_codes_geo
     description: Correspondances géographiques brutes lues depuis le CSV maintenu dans Cellar.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [source, code_source]
+          config:
+            where: "code_source is not null"
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [source, libelle_source]
+          config:
+            where: "code_source is null"
     columns:
       - name: source
         description: "Source concernée : CITES, EUROSTAT ou TOUTES pour un code commun."
@@ -15,6 +26,10 @@ models:
         description: Code tel que fourni par la source ; vide pour une correspondance connue par son libellé.
       - name: libelle_source
         description: Libellé source utilisé notamment pour les agrégats Eurostat.
+        data_tests:
+          - not_null:
+              config:
+                where: "code_source is null"
       - name: code_referentiel
         description: Code canonique associé, vide si la valeur n'est pas un pays.
         data_tests:
