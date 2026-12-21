@@ -2,35 +2,119 @@ version: 2
 
 models:
   - name: raw_speciesplus_cites_listings
-    description: "Classements CITES historiques associés aux concepts taxonomiques Species+."
+    description: "Liste des inscriptions CITES en vigueur, accompagnées de leurs annotations."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - taxon_concept_id
+              - id
     columns:
+      - name: id
+        description: "Identifiant du classement CITES.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : 25787, 4688."
+        data_tests:
+          - not_null
+
       - name: taxon_concept_id
-        description: "Identifiant du concept taxonomique parent."
+        description: "Identifiant unique du concept taxonomique Species+.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : 23, 24, 39426."
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('raw_speciesplus')
                 field: id
-      - name: id
-        description: "Identifiant du classement CITES."
-      - name: is_current
-        description: "Indique si le classement est actif."
-      - name: appendix
-        description: "Appendice CITES."
-      - name: change_type
-        description: "Type de modification du classement."
-      - name: effective_at
-        description: "Date d'entrée en vigueur."
-      - name: annotation
-        description: "Annotation associée au classement CITES."
+
       - name: party_iso_code2
-        description: "Code ISO à deux lettres de la partie concernée."
-      - name: party_name
-        description: "Nom de la partie concernée."
-      - name: party_type
-        description: "Type de partie concernée."
+        description: "Code ISO 3166-1 alpha-2 (code pays à deux lettres).
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : ZA, CA"
+        data_tests:
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "~ '^[A-Z]{2}$'"
+
       - name: hash_annotation_symbol
-        description: "Symbole utilisé pour l'annotation en gras."
+        description: "Le cas échéant, annotation # (pour les plantes). Symbole de l’annotation.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : #18, #1"
+        data_tests:
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "IS NULL OR regexp_matches(hash_annotation_symbol, '^(#|>)[0-9]+$')"
+
+      - name: appendix
+        description: "CITES Appendix. Les caractéristiques
+        de CITIES appendix dans les données : https://cites.org/sites/default/files/eng/app/2024/E-Appendices-2024-05-25.pdf
+        Type : chaîne de caractères (VARCHAR), 255 caractères maximum.
+        Exemple: I, II, III"
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [ "I", "II", "III" ]
+
+      - name: change_type
+        description: "Type de modification de l’inscription, parmi les valeurs suivantes :
+         + : ajout à une annexe
+         - : retrait d’une annexe
+         R+ : ajout d’une réserve
+         R- : retrait d’une réserve.
+        Type : chaîne de caractères (VARCHAR)."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [ "+", "-", "R+", "R-" ]
+
+      - name: party_name
+        description: "Le cas échéant, Partie à la CITES concernée par la modification de l’inscription.
+        Nom du pays ou du territoire (traduit selon la langue sélectionnée).
+        Type : chaîne de caractères (VARCHAR), 255 caractères maximum.
+        Exemple : South Africa, Canada"
+
+      - name: party_type
+        description: "Type de partie concernée. L’une des valeurs suivantes : COUNTRY (pays) ou REGION (région).
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : COUNTRY, REGION"
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['COUNTRY', 'REGION']
+
+      - name: annotation
+        description: "Annotation associée au classement CITES.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : Except Sceloglaux albifacies and the species included in Appendix I, Excludes fossils."
+
       - name: hash_annotation_note
-        description: "Note associée au symbole d'annotation."
+        description: "Texte de l’annotation. Exemple : Excluding parts and derivatives, other than eggs, Logs, sawn wood and veneer sheets
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : All parts and derivatives are included, except: a) Leaves, flowers, pollen, fruits, and seeds;
+        b) Non-commercial exports of a maximum total weight of 10 kg. per shipment;
+        c) Parts and derivatives of Dalbergia cochinchinensis, which are covered by Annotation # 4;
+        d) Parts and derivatives of Dalbergia spp. originating and exported from Mexico, which are covered by Annotation
+        # 6 Refer to Notification No. 2017/078 for an interim definition of the terms used in paragraph b) of annotation #15."
+
+      - name: is_current
+        description: "Indicateur booléen précisant si la modification de l’inscription est à jour.
+        Type : booléen
+        Exemple : true ou false."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [ true, false ]
+
+
+      - name: effective_at
+        description: "Date d’entrée en vigueur de la modification de l’inscription.
+        Type : TIMESTAMP"
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "::VARCHAR ~ '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]) 00:00:00$'"

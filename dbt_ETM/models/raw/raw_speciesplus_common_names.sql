@@ -1,6 +1,6 @@
 -- raw_speciesplus_common_names
 
-SELECT
+SELECT DISTINCT
     name,
     language,
     taxon_concept_id

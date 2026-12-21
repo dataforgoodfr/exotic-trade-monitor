@@ -6,4 +6,4 @@ sources:
     tables:
       - name: references
         meta:
-          external_location: read_csv('input_sources/speciesplus/last_version/tb_references.csv', all_varchar=true)
+          external_location: read_csv('s3://extract/speciesplus/last_version/tb_references.csv', all_varchar=true)

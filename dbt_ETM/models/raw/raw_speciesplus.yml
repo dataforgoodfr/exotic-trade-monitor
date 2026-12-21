@@ -2,55 +2,178 @@ version: 2
 
 models:
   - name: raw_speciesplus
-    description: "Table brute principale des concepts taxonomiques Species+, construite depuis tb_taxon_concepts.csv."
+    description: "Table brute principale des concepts taxonomiques Species+, construite depuis tb_taxon_concepts.csv.
+    NB : En cas de retrait des annexes de la CITES, un taxon n’est pas supprimé de la base de données Species+.
+    En tant que taxon ayant fait l’objet d’un référencement historique, il reste dans la base de données et, dans
+    la plupart des cas, la valeur de son inscription actuelle à la CITES devient « NC ».
+
+    Dans certains cas, cette valeur est influencée par l’existence de sous-espèces inscrites aux annexes.
+    Par exemple, Pseudomys fieldi a été retiré de l’annexe I, mais comme l’une de ses sous-espèces y est toujours
+    inscrite, son statut d’inscription actuel est « I/NC ».
+
+    Les concepts taxonomiques ne sont supprimés de la base de données Species+ que dans de rares cas, lorsqu’ils y ont
+    été ajoutés par erreur. Les utilisateurs de l’API peuvent détecter cette suppression en vérifiant la valeur du champ
+    active, qui est définie sur false lorsque des taxons sont supprimés.
+
+    Lien de la note : https://api.speciesplus.net/documentation/v1/taxon_concepts/index.en.html"
     columns:
       - name: id
-        description: "Identifiant unique du concept taxonomique Species+."
+        description: "Identifiant unique du concept taxonomique Species+. Elle est considéré aussi comme la clé primaire.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : 23, 24, 39426."
         data_tests:
           - unique
           - not_null
 
       - name: full_name
-        description: "Nom scientifique complet du taxon."
+        description: "Nom scientifique complet du taxon.
+        Type : chaîne de caractères (VARCHAR), 255 caractères maximum.
+        Exemples : Animalia, Annelida."
         data_tests:
           - not_null
 
       - name: author_year
-        description: "Auteur et année de description du taxon."
+        description: "Auteur et année de description du taxon.
+        Type : chaîne de caractères (VARCHAR), 255 caractères maximum.
+        Exemples : J.J. Smith, Lindl., 1859. NB: l'année n'est
+        pas toujours associé au nom de l'auteur."
 
       - name: rank
-        description: "Rang taxonomique du taxon."
+        description: "Rang taxonomique, sous forme de chaîne.
+        Type : chaîne de caractères (VARCHAR), 255 caractères maximum.
+        Exemples : SPECIES, KINGDOM."
         data_tests:
           - not_null
+          - accepted_values:
+              arguments:
+                values: ['CLASS', 'FAMILY', 'GENUS', 'KINGDOM', 'ORDER', 'PHYLUM', 'SPECIES', 'SUBFAMILY', 'SUBSPECIES',
+                         'VARIETY']
 
       - name: name_status
-        description: "Statut du nom taxonomique dans Species+."
+        description: "Statut du nom scientifique de l'espèce : A = accepté, S = synonyme.
+        Type : chaîne de caractères (VARCHAR), 255 caractères maximum.
+        Exemples : A, S."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['A', 'S']
+
+      - name: cites_listing
+        description: "Ensemble des critères défini par CITIES (Convention sur le commerce international des espèces de faune
+        et de flore sauvages menacées d’extinction) classe les espèces protégées en trois annexes, en fonction de l’incidence
+        du commerce international sur leur survie.
+        Annexe I (Protection la plus stricte) : Elle regroupe les espèces menacées d’extinction dont le commerce international
+        a ou pourrait avoir une incidence sur leur survie.
+        Annexe II (Commerce réglementé) : Elle regroupe les espèces qui ne sont pas nécessairement menacées d’extinction
+        actuellement, mais qui pourraient le devenir si leur commerce n’était pas réglementé.
+        Annexe III (Protection à la demande d’un pays) : Elle concerne les espèces protégées sur le territoire d’au moins
+        un pays membre, qui demande la coopération des autres Parties à
+        la CITES afin de surveiller ou de réglementer leur commerce international.
+
+        lien vers la source d'information : https://cites.org/sites/default/files/eng/app/2024/E-Appendices-2024-05-25.pdf
+
+        NB: Lorsqu’un concept taxonomique est retiré des annexes, sa valeur devient NC. Lorsqu’un taxon fait l’objet d’une
+        inscription différenciée dans plusieurs annexes (split-listed), sa valeur correspond
+        à une concaténation des symboles des annexes concernées, par exemple I/II/NC (uniquement pour les noms acceptés).
+
+        Type : chaîne de caractères (VARCHAR), 255 caractères maximum.
+        Exemples : I, II, III, I/II/NC (uniquement pour les noms acceptés)."
+        data_tests:
+        - dbt_utils.expression_is_true:
+            arguments:
+              expression: "IS NULL OR regexp_matches(cites_listing, '^(I|II|III|NC)(/(I|II|III|NC))*$')"
+
+      - name: eu_listing
+        description: "le statut d'inscription de l'espèce dans les différentes annexes
+
+        - Annexe A : Niveau de protection le plus élevé (principalement les espèces inscrites à l’Annexe I de la CITES,
+        ainsi que d’autres espèces présentant des risques importants).
+        - Annexe B : Commerce réglementé (principalement les espèces inscrites à l’Annexe II de la CITES, ainsi que certaines
+        espèces de l’Annexe III ou non inscrites à la CITES). Le commerce est autorisé lorsque
+        les spécimens proviennent de sources légales et que leur exploitation est durable.
+        - Annexe C : Elle couvre les autres espèces inscrites à l’Annexe III de la CITES, ainsi que certaines autres espèces
+        réglementées. Elle impose des déclarations ou notifications
+        d’importation, accompagnées des documents d’exportation ou de réexportation correspondants.
+        -Annexe D : Liste de surveillance regroupant des espèces, souvent non inscrites à la CITES, pour lesquelles les
+        volumes d’importation dans l’Union européenne font l’objet d’un suivi.
+        Les importateurs doivent soumettre une notification d’importation
+
+        Vous pouvez vérifier le statut des espèces dans le lien : https://www.bmluk.gv.at/en/topics/climate-environment/
+        nature-species-protection-and-biodiversity/trade-in-species-cites/cites-in-the-eu.html
+
+        NB: Lorsqu’un concept taxonomique est retiré des annexes, sa valeur devient NC. Lorsqu’un taxon fait l’objet d’une
+        inscription différenciée dans plusieurs annexes (split-listed), sa valeur correspond à une concaténation des symboles
+        des annexes concernées, par exemple A/B/NC (uniquement pour les noms acceptés).
+
+        Type : chaîne de caractères (VARCHAR), 255 caractères maximum.
+        Exemples : A, B, C, D, A/B/NC (uniquement pour les noms acceptés).
+        "
+        data_tests:
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "IS NULL OR regexp_matches(eu_listing, '^(A|B|C|D|NC)(/(A|B|C|D|NC))*$')"
+
+      - name: higher_taxa_kingdom
+        description: "Règne du taxon. Le rang taxonomique le plus élevé présenté ici, qui classe l’organisme dans le règne
+        animal.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : Animalia ou Plantae."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Animalia', 'Plantae']
+
+      - name: higher_taxa_phylum
+        description: "Embranchement du taxon. Un groupe au sein du règne animal qui comprend tous les animaux possédant une
+        colonne vertébrale ou une notochorde (une structure flexible qui soutient le corps) à un stade de leur développement.
+
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : Chordata ou Arthropoda."
+        data_tests:
+          - dbt_utils.expression_is_true:
+                  arguments:
+                    expression: "IS NULL OR regexp_matches(higher_taxa_phylum, '^[A-Z][a-z]+$')"
+
+      - name: higher_taxa_class
+        description: "Classe du taxon.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : Aves, Mammalia ou Insecta."
+        data_tests:
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "IS NULL OR regexp_matches(higher_taxa_class, '^[A-Z][a-z]+$')"
+
+      - name: higher_taxa_order
+        description: "Ordre du taxon.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : Primates ou Passeriformes."
+        data_tests:
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "IS NULL OR regexp_matches(higher_taxa_order, '^[A-Z][a-z]+$')"
+
+      - name: higher_taxa_family
+        description: "Famille du taxon. Exemple : Orchidaceae ou Psittacidae."
+        data_tests:
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "IS NULL OR regexp_matches(higher_taxa_family, '^[A-Z][a-z]+$')"
 
       - name: updated_at
-        description: "Date et heure de dernière mise à jour du taxon dans Species+."
-
-      - name: active
-        description: "Indique si le concept taxonomique est actif."
+        description: "Date et heure de la dernière mise à jour dans taxon concept species+."
         data_tests:
           - not_null
 
-      - name: cites_listing
-        description: "Statut global d'inscription CITES du taxon."
+      - name: active
+        description: "Indique si le concept taxonomique est toujours d'actualité : true = taxon concept toujours,
+        false = taxon concept supprimé.
 
-      - name: eu_listing
-        description: "Statut global d'inscription dans la réglementation de l'Union européenne."
-
-      - name: higher_taxa_kingdom
-        description: "Règne du taxon."
-
-      - name: higher_taxa_phylum
-        description: "Embranchement du taxon."
-
-      - name: higher_taxa_class
-        description: "Classe du taxon."
-
-      - name: higher_taxa_order
-        description: "Ordre du taxon."
-
-      - name: higher_taxa_family
-        description: "Famille du taxon."
+        Type : booléen
+        Exemple : true ou false.
+        "
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
