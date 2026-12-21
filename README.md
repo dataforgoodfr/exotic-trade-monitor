@@ -287,6 +287,15 @@ make test
 
 ## Transformation des données
 
+### Référentiel géographique
+
+Code Animal maintient le référentiel dans deux fichiers CSV stockés sur Cellar,
+dans `extract/depot_manuel/ref_country` : `referentiel_pays_europe.csv` décrit
+les pays de référence et `correspondances_codes_geo.csv` leurs codes spécifiques
+aux sources. Pour le mettre à jour, modifiez le fichier concerné et déposez sa
+nouvelle version au même emplacement. dbt lit ces fichiers lors de la
+reconstruction de la base.
+
 ### Utilisation de dbt
 
 Il faut toujours être dans le dossier `dbt_ETM` pour lancer les commandes `dbt` directement (ou utiliser `make dbt-*` depuis la racine).

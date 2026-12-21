@@ -1,0 +1,38 @@
+version: 2
+
+models:
+  - name: raw_referentiel_pays_europe
+    description: Référentiel brut des 48 pays et territoires européens, lu depuis le CSV maintenu dans Cellar.
+    columns:
+      - name: code_referentiel
+        description: Code canonique utilisé pour rapprocher les sources.
+        data_tests:
+          - not_null
+          - unique
+      - name: lbl_referentiel
+        description: Libellé canonique du pays ou territoire.
+        data_tests:
+          - not_null
+      - name: code_eurostat
+        description: Code pays fourni par Eurostat.
+        data_tests:
+          - not_null
+          - unique
+      - name: lbl_eurostat
+        description: Libellé du pays fourni par Eurostat.
+        data_tests:
+          - not_null
+      - name: code_cites
+        description: Code pays fourni par CITES.
+        data_tests:
+          - unique
+      - name: lbl_cites
+        description: Libellé du pays ou territoire fourni par CITES.
+      - name: en_europe
+        description: Indique si le pays fait partie du périmètre européen du projet.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['oui']
+      - name: remarque
+        description: Note concernant le périmètre ou la correspondance du pays.
