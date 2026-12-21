@@ -73,7 +73,6 @@ repos:
             dbt_ETM/target/catalog.json,
           ]
 
-      # Report missing key tests. CI keeps these checks advisory for now.
       - id: check-model-has-tests-by-group
         stages: [manual]
         # SQL and YAML files for a model must be checked in the same batch.
