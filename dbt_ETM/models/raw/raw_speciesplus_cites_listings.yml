@@ -117,4 +117,4 @@ models:
           - not_null
           - dbt_utils.expression_is_true:
               arguments:
-                expression: "effective_at::VARCHAR ~ '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]) 00:00:00$'"
+                expression: "::VARCHAR ~ '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]) 00:00:00$'"

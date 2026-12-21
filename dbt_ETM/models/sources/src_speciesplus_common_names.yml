@@ -6,4 +6,4 @@ sources:
     tables:
       - name: common_names
         meta:
-          external_location: read_csv('input_sources/speciesplus/last_version/tb_common_names.csv', all_varchar=true)
+          external_location: read_csv('s3://extract/speciesplus/last_version/tb_common_names.csv', all_varchar=true)

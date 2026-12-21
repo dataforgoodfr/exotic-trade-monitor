@@ -118,7 +118,7 @@ models:
           - not_null
           - dbt_utils.expression_is_true:
               arguments:
-                expression: "start_date::VARCHAR ~ '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]) 00:00:00$'"
+                expression: "::VARCHAR ~ '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]) 00:00:00$'"
 
       - name: is_current
         description: "Indicateur booléen précisant si la décision est actuellement en vigueur.
@@ -136,4 +136,4 @@ models:
         data_tests:
           - dbt_utils.expression_is_true:
               arguments:
-                expression: "start_event_date::VARCHAR ~ '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]) 00:00:00$'"
+                expression: "::VARCHAR ~ '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]) 00:00:00$'"
