@@ -37,6 +37,10 @@ class FakeS3Client:
             }
         )
 
+@pytest.fixture(autouse=True)
+def no_archive(monkeypatch: pytest.MonkeyPatch) -> None:
+    """L'archivage a ses propres tests ; ici on le désactive."""
+    monkeypatch.setattr(storage, "archive_old_versions", lambda source: None)
 
 @pytest.mark.parametrize(
     ("key_id", "key_secret", "expected"),

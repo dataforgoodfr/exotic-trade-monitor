@@ -129,6 +129,7 @@ def archive_old_versions(source_prefix: str) -> None:
                 s3.delete_objects(Bucket=bucket, Delete=delete_objects)
                 print(f"Deleted {len(keys_to_delete)} objects under prefix {prefix}")
 
+
 def publish(output_dir: Path, load_date: datetime.date | None = None) -> None:
     """Publie un dossier de sortie local sur Cellar et met à jour <source>/metadata.json."""
     resolved_dir = Path(output_dir).resolve()
@@ -156,6 +157,7 @@ def publish(output_dir: Path, load_date: datetime.date | None = None) -> None:
     metadata_key = f"{relative.parts[0]}/metadata.json"
     effective_date = (load_date or datetime.date.today()).isoformat()
 
+    archive_old_versions(relative.parts[0])
     upload_folder(resolved_dir, remote_folder)
     upload_json({"load_date": effective_date}, metadata_key)
 
