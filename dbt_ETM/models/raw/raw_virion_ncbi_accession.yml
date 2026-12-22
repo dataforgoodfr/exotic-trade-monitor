@@ -14,4 +14,4 @@ models:
                 to: ref('raw_virion')
                 field: assoc_id
       - name: ncbi_accession
-        description: "Code(s) d'accession NCBI séparés par des virgules (conservés bruts ; jusqu'à 11 172 codes par ligne, 56,3 % des valeurs non nulles sont multi-codes, nullable)."
+        description: "Code(s) d'accession NCBI séparés par des virgules (conservés bruts ; une cellule peut contenir plusieurs codes, nullable)."

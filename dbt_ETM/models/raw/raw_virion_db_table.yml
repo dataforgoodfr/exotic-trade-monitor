@@ -2,7 +2,7 @@ version: 2
 
 models:
   - name: raw_virion_db_table
-    description: "Table brute des sources compilées dans VIRION (7 versions de bases : GenBank, PREDICT, Shaw, HP3, GMPD2, EID2)."
+    description: "Table brute des sources compilées dans VIRION (ex. GenBank, PREDICT, Shaw, HP3, GMPD2, EID2)."
     columns:
       - name: database_version
         description: "Identifiant unique de la version de la base source (clé primaire)."

@@ -9,7 +9,7 @@ models:
         data_tests:
           - not_null
       - name: virus_original
-        description: "Nom brut du virus tel que fourni dans la source (nullable ; mojibake mineur 'PesteÂ desÂ petits ruminantsÂ (PPR)' conservé brut sur 2 lignes)."
+        description: "Nom brut du virus tel que fourni dans la source (nullable ; mojibake mineur 'PesteÂ desÂ petits ruminantsÂ (PPR)' conservé brut)."
       - name: host_flag_id
         description: "Indicateur booléen de contrôle sur l'identification de l'hôte."
         data_tests:
@@ -22,7 +22,7 @@ models:
               arguments:
                 values: ['PCR/Sequencing', 'Not specified', 'Isolation/Observation', 'Antibodies']
       - name: detection_original
-        description: "Libellé brut de la méthode de détection (nullable ; contient 55 chaînes 'na' en minuscules conservées brutes)."
+        description: "Libellé brut de la méthode de détection (nullable ; peut contenir des chaînes 'na' en minuscules conservées brutes)."
       - name: database_version
         description: "Référence vers la version de base source (FK vers raw_virion_db_table)."
         data_tests:
@@ -44,7 +44,7 @@ models:
       - name: release_day
         description: "Jour de mise à disposition de la séquence (1 à 31, nullable)."
       - name: collection_year
-        description: "Année de collecte de l'échantillon (min observé : 1865, max : 2026 ; nullable)."
+        description: "Année de collecte de l'échantillon (nullable)."
       - name: collection_month
         description: "Mois de collecte de l'échantillon (1 à 12, nullable)."
       - name: collection_day
@@ -75,6 +75,6 @@ models:
                 to: ref('raw_virion_ncbi_accession')
                 field: assoc_id
       - name: release_date
-        description: "Date de publication de la séquence au format ISO DATE (1985-06-13 à 2026-12-07 ; nullable)."
+        description: "Date de publication de la séquence au format ISO DATE (nullable)."
       - name: collection_date
-        description: "Date brute de collecte conservée en VARCHAR car multi-formats (YYYY-MM-DD, YYYY-MM, YYYY et 878 plages YYYY/YYYY ; nullable)."
+        description: "Date brute de collecte conservée en VARCHAR car multi-formats (YYYY-MM-DD, YYYY-MM, YYYY et plages YYYY/YYYY ; nullable)."
