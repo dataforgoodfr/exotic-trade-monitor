@@ -1,150 +1,91 @@
-# Gestion des changements de codes NC8 — proposition
+# Eurostat — Suivre les catégories malgré les changements de codes
 
-**Discussion technique et métier | Issue [#84](https://github.com/dataforgoodfr/exotic-trade-monitor/issues/84)**
+Proposition pour l’[issue #84](https://github.com/dataforgoodfr/exotic-trade-monitor/issues/84).
 
-## 1. Contexte
+## TLDR
 
-Nous collectons les données Eurostat depuis 2013 à partir de 13 codes NC8 fixés dans `ingestion/config.yaml`.
+- Collecter tous les codes produits des familles **`0106`, `0301` et `0407`**.
+- Laisser les PO définir dans **Google Sheets** les catégories et les codes qui leur correspondent, avec leurs dates de validité.
+- Synchroniser ce référentiel dans **Cellar**. Dans **dbt**, rattacher les échanges aux catégories **avant l’enrichissement géographique `_pays`** ; contrôler séparément les changements de codes.
 
-La nomenclature évolue chaque année : des codes peuvent être remplacés, divisés, fusionnés ou changer de définition. Cela peut entraîner :
+## Ce qu’on collecte
 
-- **Collecte :** des données manquantes si les nouveaux codes ne sont pas collectés.
-- **Analyse :** des comparaisons incorrectes si le périmètre d'un code a changé.
+Les trois préfixes remplaceront les 13 codes NC8 actuellement définis dans [config.yaml](../../config.yaml).
 
-L'issue #84 demande de pouvoir retrouver les échanges d'une même catégorie au fil du temps, quel que soit le code utilisé.
-
-**Question pour la réunion :** comment adapter notre ingestion pour sélectionner automatiquement les bons codes en fonction de la période demandée ?
-
-## 2. Proposition
-
-Utiliser les deux référentiels officiels Eurostat :
-
-| Référentiel | Contenu |
+| Préfixe | Produits |
 | --- | --- |
-| [CN.txt](https://ec.europa.eu/eurostat/api/dissemination/files?file=comext/COMEXT_METADATA/CLASSIFICATIONS_AND_RELATIONS/CLASSIFICATIONS/ENGLISH/CN.txt) | Codes, libellés et dates de validité |
-| [CN8-PRED-SUCC.txt](https://ec.europa.eu/eurostat/api/dissemination/files?file=comext/COMEXT_METADATA/CLASSIFICATIONS_AND_RELATIONS/RELATIONS/CN8-PRED-SUCC.txt) | Correspondances entre anciens et nouveaux codes |
+| `0106` | Autres animaux vivants |
+| `0301` | Poissons vivants |
+| `0407` | Œufs d’oiseaux en coquilles |
 
-La pipeline utilise déjà CN.txt pour gérer la validité des codes et les unités complémentaires. On pourrait étendre cette logique pour déterminer les codes à collecter à chaque période.
+La collecte reste indépendante des décisions des PO. Les échanges NC8 et HS6 restent séparés ; leurs volumes ne doivent pas être additionnés pour mesurer les échanges commerciaux.
 
-Attention : une correspondance entre deux codes ne signifie pas forcément qu'ils désignent les mêmes produits.
-
-## 3. Exemples hypothétiques — janvier 2027
-
-Les changements et nouveaux codes présentés ci-dessous sont fictifs.
-
-### Cas 1 — Un code est remplacé
-
-| Jusqu'au 31/12/2026 | À partir du 01/01/2027 |
-| --- | --- |
-| `03011100` — Poissons d'ornement d'eau douce vivants | `03011101` — Poissons d'ornement d'eau douce vivants |
-
-- **Collecte :** utiliser l'ancien code jusqu'à décembre 2026 et le nouveau à partir de janvier 2027.
-- **Analyse :** la série reste comparable si la définition est identique.
-
-### Cas 2 — Un code est divisé en deux
-
-| Jusqu'au 31/12/2026 | À partir du 01/01/2027 |
-| --- | --- |
-| `01064900` — Insectes vivants hors abeilles | `01064910` — Papillons vivants |
-| | `01064990` — Autres insectes vivants hors abeilles et papillons |
-
-- **Collecte :** collecter les deux nouveaux codes après validation.
-- **Analyse :** leur somme reste comparable à l'ancien total si le périmètre est identique. Impossible d'isoler les papillons avant 2027.
-
-### Cas 3 — Le code reste identique mais sa définition change
-
-| Jusqu'au 31/12/2026 | À partir du 01/01/2027 |
-| --- | --- |
-| `01061200` — Cétacés, siréniens et pinnipèdes vivants | `01061200` — Cétacés et siréniens vivants |
-| | `01061999` — Autres mammifères vivants, dont pinnipèdes |
-
-- **Collecte :** signaler le changement aux PO avant d'ajouter le nouveau code.
-- **Analyse :** additionner les deux codes en 2027 inclurait d'autres mammifères ; la série n'est plus directement comparable.
-
-## 4. Architecture proposée
-
-Le schéma distingue le module Eurostat NC8 existant et les composants à ajouter pour gérer les changements de codes. La flèche en pointillés représente la sélection statique actuelle.
+## Schéma proposé
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontSize": "18px", "fontFamily": "Arial, sans-serif", "textColor": "#111827", "lineColor": "#475569", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F8FAFC", "clusterBorder": "#64748B", "titleColor": "#111827"}, "flowchart": {"nodeSpacing": 40, "rankSpacing": 55, "htmlLabels": false, "padding": 24}}}%%
 flowchart TD
-    subgraph EXISTANT["Ingestion Eurostat NC8 — module existant"]
-        X["Eurostat : API et archives des échanges"]
-        D["Configuration YAML : codes fixes<br/>Paramètres : période demandée"]
-        H["Python : collecte Eurostat"]
-        I["Stockage : fichiers bruts des échanges"]
-        R1["Modèles dbt raw :<br/>NC8 mensuel, élargissement et Irlande du Nord"]
-        N["Modèle dbt intermediate existant :<br/>int_eurostat_echanges_nc8"]
-
-        D -.->|Sélection statique actuelle| H
-        H --> I --> R1 --> N
+    subgraph TELECHARGEMENT["Téléchargement des échanges"]
+        Y["ingestion/config.yaml<br/>Préfixes HS4<br/>0106, 0301, 0407"] -->|Périmètre configuré| C
+        A["Eurostat · API et archives"] --> C["Python · Collecte<br/>par préfixes HS4"]
+        C --> E["Cellar · Échanges bruts"]
     end
 
-    subgraph NOUVEAU["Gestion des changements de codes NC8 — proposition issue 84"]
-        A["Eurostat : CN.txt et CN8-PRED-SUCC.txt"]
-        B["Python : synchroniser les référentiels"]
-        C["Python : détecter les changements"]
-        F["Intervention humaine : validation PO"]
-        G["Configuration versionnée : décisions métier"]
-        E["Python : sélectionner les codes par période"]
-        J["Stockage : fichiers bruts des référentiels"]
-        R2["dbt source / raw : référentiels NC8"]
-        S["Modèles dbt intermediate : normalisation des référentiels"]
-        L["Modèle dbt intermediate : historique des correspondances"]
+    subgraph REFERENTIELS["Référentiels et validation PO"]
+        B["Eurostat · Référentiels<br/>CN.txt<br/>CN8-PRED-SUCC.txt"] --> D["Python · Synchronisation<br/>des nomenclatures"]
+        D --> G["Cellar · Nomenclatures<br/>versionnées"]
+        G --> H["dbt · Validités<br/>et correspondances officielles"]
 
-        B --> C --> E
-        C -->|Cas ambigus| F --> G --> E
-        B --> J --> R2 --> S
-        S --> L
+        P["PO · Google Sheets<br/>Catégories et codes produits<br/>Décisions datées"] --> S["Python · Lire et valider<br/>Archiver puis publier<br/>les référentiels internes"]
+        S --> T["Cellar · Versions<br/>du référentiel métier"]
+        H --> L
+        L --> V["Changements à examiner<br/>Validation PO obligatoire<br/>Interface Metabase envisagée"]
+        V -.->|Décisions validées| P
     end
 
-    K["Modèle dbt intermediate : échanges enrichis"]
-    M["Exploitation : analyse et recherche"]
+    T --> U["dbt · Mappings produits<br/>validés par les PO"]
+    U --> L["dbt · Contrôle des changements<br/>concernant les codes suivis"]
+    U --> J
 
-    A --> B
-    X --> H
-    D -->|Codes de départ et période| E
-    E -->|Sélection dynamique cible| H
-    N --> K
-    K --> M
-    L --> M
-    S --> K
 
+    GP["dbt · raw puis int géographiques<br/>CSV Cellar déposés manuellement"]
+    E --> F1["dbt raw Eurostat"]
+    F1 --> F2["dbt intermediate<br/>Échanges NC8 et HS6 séparés"]
+    F2 --> J["dbt · Rattachement métier<br/>par source, nomenclature,<br/>code et mois"]
+
+    J --> GEOJOIN
+    GP --> GEOJOIN["dbt · Modèles Eurostat _pays"]
+    GEOJOIN --> K["Modèles d’analyse"]
 
     classDef external fill:#E5E7EB,stroke:#64748B,color:#111827
-    classDef python fill:#DBEAFE,stroke:#2563EB,color:#172554
-    classDef files fill:#FEF3C7,stroke:#D97706,color:#451A03
-    classDef dbt fill:#FFE4D6,stroke:#EA580C,color:#431407
-    classDef human fill:#F3E8FF,stroke:#9333EA,color:#3B0764
-    classDef usage fill:#DCFCE7,stroke:#16A34A,color:#14532D
-    class A,X external
-    class B,C,E,H python
-    class D,G,I,J files
-    class R1,R2,S,K,L,N dbt
-    class F human
-    class M usage
+    classDef python fill:#DBEAFE,stroke:#2563EB,color:#111827
+    classDef files fill:#FEF3C7,stroke:#D97706,color:#111827
+    classDef dbt fill:#FFE4D6,stroke:#EA580C,color:#111827
+    classDef human fill:#DCFCE7,stroke:#16A34A,color:#111827
+    classDef usage fill:#F3E8FF,stroke:#9333EA,color:#111827
+    class A,B external
+    class C,D,S python
+    class Y,E,G,T files
+    class F1,F2,GP,GEOJOIN,H,U,J dbt
+    class P human
+    class K,L,V usage
 ```
 
-**Légende :** gris = Eurostat ; bleu = Python ; jaune = configuration ou stockage ; orange = dbt ; violet = validation PO ; vert = analyse.
+## Comment ça fonctionne
 
-- **Python :** synchroniser les référentiels, détecter les changements et déterminer les codes à collecter pour chaque période.
-- **Raw :** conserver les fichiers Eurostat d'origine.
-- **Intermediate :** retrouver les définitions et correspondances historiques, puis enrichir les échanges à partir de leur code et de leur mois.
-- **PO :** valider les changements de périmètre et conserver les décisions pour les prochaines collectes.
+1. **Les PO maintiennent les catégories dans Google Sheets.** Chaque correspondance précise la source, la nomenclature, le code produit, la catégorie et les dates de validité. Les codes restent au format texte pour conserver les zéros initiaux.
+2. **GitHub Actions synchronise le référentiel vers Cellar.** Le script valide les données et sauvegarde la version précédente avant de la remplacer. Une mise à jour du référentiel peut être lancée sans télécharger à nouveau les échanges.
+3. **Python synchronise les nomenclatures Eurostat.** `CN.txt` fournit les codes, libellés et validités ; `CN8-PRED-SUCC.txt` relie les anciens et nouveaux codes.
+4. **dbt signale les changements concernant les codes du référentiel interne.** Remplacement, scission ou changement de définition : les PO examinent le cas et enregistrent leur décision dans Sheets. Metabase est envisagé pour consulter les cas. Aucune correspondance métier n’est validée automatiquement.
+5. **dbt rattache les échanges aux catégories**, uniquement à partir des correspondances validées, selon la source, la nomenclature, le code et le mois de l’échange.
+6. **Les modèles `_pays` enrichissent ensuite ces échanges avec les pays harmonisés**, à partir de `int_pays_codes`. Les codes et libellés géographiques bruts sont conservés lors du rattachement métier, sans multiplier les lignes. Les deux CSV géographiques restent déposés **manuellement dans Cellar**.
 
-## 5. Ce que l'approche permet
+**Ordre des traitements :** échanges NC8/HS6 → rattachement métier → modèles `_pays` → modèles d’analyse. Le contrôle des changements de codes reste indépendant de cet ordre.
 
-- Rechercher des produits à partir de leurs codes ou libellés historiques.
-- Détecter les changements de nomenclature.
-- Maintenir une série continue lorsque les anciens et nouveaux codes sont équivalents et que les données sont disponibles.
-- Signaler les ruptures de périmètre.
+Si un code lié à une catégorie passe hors des trois préfixes collectés, le contrôle doit le signaler, même sans échange disponible. Après validation PO, il faudra adapter la collecte et récupérer les périodes manquantes.
 
-**Limite :** tous les codes associés ne sont pas forcément comparables. Il ne faut pas additionner des catégories différentes ni compter plusieurs fois le même échange.
+## Ce que ça change
 
-## 6. Questions pour la réunion
+Une correction de catégorie pourra s’appliquer aux échanges déjà stockés par une reconstruction dbt. Il faudra collecter l’historique manquant pour les produits ajoutés au périmètre. Une correspondance entre codes ne garantit pas que les séries restent comparables : les PO devront confirmer cette continuité ou signaler une rupture.
 
-- Faut-il synchroniser les référentiels à chaque collecte ou indépendamment ?
-- Comment déterminer automatiquement les codes à collecter selon la période ?
-- Qui valide les changements de périmètre et comment conserver ces décisions ?
-- Comment gérer les données historiques manquantes et les collectes rétroactives ?
-- Comment conserver les versions des référentiels et les codes utilisés pour reproduire une collecte ?
-- Comment répartir les traitements entre Python et dbt, et signaler aux analystes les ruptures de séries ?
+Le benchmark 2025 estime le nouveau périmètre à **267 520 lignes et 85 Mo de CSV**, contre **105 659 lignes et 30 Mo** pour la sélection actuelle. Ces chiffres mesurent le stockage des quatre jeux, qui se recouvrent.
