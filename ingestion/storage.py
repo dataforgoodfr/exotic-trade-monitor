@@ -92,7 +92,11 @@ def archive_old_versions(source_prefix: str) -> None:
     resp = s3.list_objects_v2(Bucket=bucket, Prefix=f"{source_prefix}/last_version/")
     keys_to_archive = [o.get("Key", None) for o in resp.get("Contents", [])]
     if keys_to_archive:
-        obj = s3.get_object(Bucket=bucket, Key=f"{source_prefix}/metadata.json")
+        try:
+            obj = s3.get_object(Bucket=bucket, Key=f"{source_prefix}/metadata.json")
+        except s3.exceptions.NoSuchKey:
+            logger.warning(f"No metadata.json for {source_prefix}: archiving skipped")
+            return
         raw = obj["Body"].read()
         data = json.loads(raw)
         date_str = data.get("load_date")
