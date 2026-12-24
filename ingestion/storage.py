@@ -53,16 +53,20 @@ def get_s3_client():
     return _s3_client
 
 
-def upload_folder(local_dir: str | Path, source_folder: str) -> None:
-    """Upload tous les fichiers d'un dossier local sous source_folder sur Cellar."""
+def upload_folder(
+    local_dir: str | Path, source_folder: str, *, allow_empty: bool = False
+) -> bool:
+    """Envoie les fichiers sur Cellar et renvoie False si un dossier vide est accepté."""
     local_dir = Path(local_dir)
     if not local_dir.is_dir():
         raise NotADirectoryError(f"Dossier introuvable : {local_dir}")
 
     files = sorted(p for p in local_dir.rglob("*") if p.is_file())
     if not files:
+        if not allow_empty:
+            raise ValueError(f"Aucun fichier à publier dans {local_dir}")
         print(f"⚠ aucun fichier dans {local_dir}, rien à uploader")
-        return
+        return False
 
     s3 = get_s3_client()
     bucket = CELLAR_CONFIG.bucket
@@ -73,6 +77,7 @@ def upload_folder(local_dir: str | Path, source_folder: str) -> None:
         print(f"  ⬆ {file.name} → s3://{bucket}/{remote_key}")
         s3.upload_file(str(file), bucket, remote_key)
     print("✓ upload du dossier terminé")
+    return True
 
 
 def upload_json(data: dict, remote_key: str) -> None:
@@ -85,8 +90,13 @@ def upload_json(data: dict, remote_key: str) -> None:
     )
 
 
-def publish(output_dir: Path, load_date: datetime.date | None = None) -> None:
-    """Publie un dossier de sortie local sur Cellar et met à jour <source>/metadata.json."""
+def publish(
+    output_dir: Path,
+    load_date: datetime.date | None = None,
+    *,
+    allow_empty: bool = False,
+) -> None:
+    """Met à jour les métadonnées uniquement après l'envoi de fichiers sur Cellar."""
     resolved_dir = Path(output_dir).resolve()
     resolved_root = CONFIG.input_sources.resolve()
 
@@ -105,15 +115,12 @@ def publish(output_dir: Path, load_date: datetime.date | None = None) -> None:
             f"Le dossier à publier doit être sous <source>/<sous-dossier> : {output_dir}"
         )
 
-    if not any(p.is_file() for p in resolved_dir.rglob("*")):
-        raise ValueError(f"Aucun fichier à publier dans {resolved_dir}")
-
     remote_folder = relative.as_posix()
     metadata_key = f"{relative.parts[0]}/metadata.json"
     effective_date = (load_date or datetime.date.today()).isoformat()
 
-    upload_folder(resolved_dir, remote_folder)
-    upload_json({"load_date": effective_date}, metadata_key)
+    if upload_folder(resolved_dir, remote_folder, allow_empty=allow_empty):
+        upload_json({"load_date": effective_date}, metadata_key)
 
 
 if __name__ == "__main__":
