@@ -23,39 +23,46 @@ La collecte reste indépendante des décisions des PO. Les échanges NC8 et HS6 
 ## Schéma proposé
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontSize": "18px", "fontFamily": "Arial, sans-serif", "textColor": "#111827", "lineColor": "#475569", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F8FAFC", "clusterBorder": "#64748B", "titleColor": "#111827"}, "flowchart": {"nodeSpacing": 40, "rankSpacing": 55, "htmlLabels": false, "padding": 24}}}%%
+%%{init: {"theme": "base", "themeVariables": {"fontSize": "18px", "fontFamily": "Arial, sans-serif", "textColor": "#111827", "lineColor": "#475569", "edgeLabelBackground": "#FFFFFF", "clusterBkg": "#F8FAFC", "clusterBorder": "#64748B", "titleColor": "#111827"}, "flowchart": {"subGraphTitleMargin": {"top": 6, "bottom": 14}, "nodeSpacing": 40, "rankSpacing": 55, "htmlLabels": false, "padding": 24}}}%%
 flowchart TD
-    subgraph TELECHARGEMENT["Téléchargement des échanges"]
-        Y["ingestion/config.yaml<br/>Préfixes HS4<br/>0106, 0301, 0407"] -->|Périmètre configuré| C
-        A["Eurostat · API et archives"] --> C["Python · Collecte<br/>par préfixes HS4"]
+
+    subgraph PR1["PR 1 · Référentiels Eurostat"]
+        D["Python · Téléchargement<br/>et validation des fichiers"]
+        B1["Eurostat · CN.txt"] --> D
+        B2["Eurostat · CN8-PRED-SUCC.txt"] --> D
+        D --> G["Cellar · Référentiels versionnés"]
+    end
+
+    subgraph PR2["PR 2 · Collecte des échanges"]
+        B3["Eurostat · CN8-SUPPL_UNIT.txt"]
+        Y["ingestion/config.yaml<br/>Préfixes HS4 · 0106, 0301, 0407"] --> C["Python · Collecte par préfixe HS4"]
+        A["Eurostat · API et archives"] --> C
         C --> E["Cellar · Échanges bruts"]
     end
 
-    subgraph REFERENTIELS["Référentiels et validation PO"]
-        B["Eurostat · Référentiels<br/>CN.txt<br/>CN8-PRED-SUCC.txt"] --> D["Python · Synchronisation<br/>des nomenclatures"]
-        D --> G["Cellar · Nomenclatures<br/>versionnées"]
-        G --> H["dbt · Validités<br/>et correspondances officielles"]
-
-        P["PO · Google Sheets<br/>Catégories et codes produits<br/>Décisions datées"] --> S["Python · Lire et valider<br/>Archiver puis publier<br/>les référentiels internes"]
-        S --> T["Cellar · Versions<br/>du référentiel métier"]
-        H --> L
-        L --> V["Changements à examiner<br/>Validation PO obligatoire<br/>Interface Metabase envisagée"]
-        V -.->|Décisions validées| P
+    subgraph PR3["PR 3 · Référentiel métier et validation PO"]
+        P["PO · Google Sheets<br/>Catégories, codes et<br/>décisions datées"] --> S["GitHub Actions · Python<br/>Contrôle, archivage<br/>et publication"]
+        S --> T["Cellar · Référentiel métier<br/>versionné"]
+        T --> U["dbt · Correspondances<br/>validées par les PO"]
+        H["dbt · Validités et liens<br/>entre codes Eurostat"] --> L["dbt · Changements des<br/>codes suivis à examiner"]
+        U --> L
+        L --> V["Revue par les PO<br/>Metabase envisagé"]
+        V -.->|Décisions| P
     end
 
-    T --> U["dbt · Mappings produits<br/>validés par les PO"]
-    U --> L["dbt · Contrôle des changements<br/>concernant les codes suivis"]
+
+    subgraph PR4["PR 4 · Analyse des échanges"]
+        F1["dbt · Échanges raw"] --> F2["dbt · intermediate<br/>NC8 et HS6 séparés"]
+        F2 --> J["dbt · Rattachement métier<br/>par source, nomenclature,<br/>code et mois"]
+        J --> GEOJOIN["dbt · Modèles _pays"]
+        GP["dbt · Géographie<br/>raw puis intermediate<br/>CSV déposés à la main<br/>dans Cellar"] --> GEOJOIN
+        GEOJOIN --> K["Modèles d’analyse"]
+    end
+
+    B3 -->|Codes et unités| C
+    G --> H
+    E --> F1
     U --> J
-
-
-    GP["dbt · raw puis int géographiques<br/>CSV Cellar déposés manuellement"]
-    E --> F1["dbt raw Eurostat"]
-    F1 --> F2["dbt intermediate<br/>Échanges NC8 et HS6 séparés"]
-    F2 --> J["dbt · Rattachement métier<br/>par source, nomenclature,<br/>code et mois"]
-
-    J --> GEOJOIN
-    GP --> GEOJOIN["dbt · Modèles Eurostat _pays"]
-    GEOJOIN --> K["Modèles d’analyse"]
 
     classDef external fill:#E5E7EB,stroke:#64748B,color:#111827
     classDef python fill:#DBEAFE,stroke:#2563EB,color:#111827
@@ -63,12 +70,12 @@ flowchart TD
     classDef dbt fill:#FFE4D6,stroke:#EA580C,color:#111827
     classDef human fill:#DCFCE7,stroke:#16A34A,color:#111827
     classDef usage fill:#F3E8FF,stroke:#9333EA,color:#111827
-    class A,B external
+    class A,B1,B2,B3 external
     class C,D,S python
     class Y,E,G,T files
-    class F1,F2,GP,GEOJOIN,H,U,J dbt
+    class F1,F2,GP,GEOJOIN,H,U,J,L dbt
     class P human
-    class K,L,V usage
+    class K,V usage
 ```
 
 ## Comment ça fonctionne
