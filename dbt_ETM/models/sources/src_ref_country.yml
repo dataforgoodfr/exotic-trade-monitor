@@ -1,0 +1,16 @@
+version: 2
+
+sources:
+  - name: src_ref_country
+    description: Fichiers CSV de référence géographique maintenus manuellement dans Cellar.
+    tables:
+      - name: referentiel_pays_europe
+        description: Référentiel des 48 pays et territoires européens.
+        config:
+          meta:
+            external_location: read_csv("{{ var('ref_country_input_path', 's3://' ~ (env_var('CELLAR_BUCKET', '') or 'extract') ~ '/depot_manuel/ref_country') }}/referentiel_pays_europe.csv", all_varchar=true)
+      - name: correspondances_codes_geo
+        description: Correspondances des codes source particuliers, alias, territoires et agrégats.
+        config:
+          meta:
+            external_location: read_csv("{{ var('ref_country_input_path', 's3://' ~ (env_var('CELLAR_BUCKET', '') or 'extract') ~ '/depot_manuel/ref_country') }}/correspondances_codes_geo.csv", all_varchar=true)

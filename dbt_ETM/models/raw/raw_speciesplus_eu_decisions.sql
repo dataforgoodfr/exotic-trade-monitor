@@ -16,7 +16,13 @@ SELECT
     term_name,
     taxon_concept_id,
     id,
-    CAST(start_date AS TIMESTAMP) AS start_date,
     CAST(is_current AS BOOLEAN) AS is_current,
-    CAST(start_event_date AS TIMESTAMP) AS start_event_date
+    COALESCE(
+        TRY_STRPTIME("start_date", '%m/%d/%Y'),
+        TRY_STRPTIME("start_date", '%Y-%m-%d')
+    ) AS start_date,
+    COALESCE(
+        TRY_STRPTIME("start_event_date", '%m/%d/%Y'),
+        TRY_STRPTIME("start_event_date", '%Y-%m-%d')
+    ) AS start_event_date
 FROM {{ source('src_speciesplus_eu_decisions', 'eu_decisions') }}

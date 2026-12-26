@@ -1,0 +1,17 @@
+version: 2
+
+models:
+  - name: raw_virion_ncbi_accession
+    description: "Table brute des identifiants d'accession NCBI par observation VIRION (relation 1-1 exacte avec raw_virion)."
+    columns:
+      - name: assoc_id
+        description: "Identifiant unique de l'association hôte-virus (clé primaire, FK 1-1 vers raw_virion)."
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('raw_virion')
+                field: assoc_id
+      - name: ncbi_accession
+        description: "Code(s) d'accession NCBI séparés par des virgules (conservés bruts ; une cellule peut contenir plusieurs codes, nullable)."

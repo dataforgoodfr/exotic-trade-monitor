@@ -6,6 +6,7 @@ dbt_ETM:
       threads: 4
       extensions:
         - httpfs
+        - encodings
       secrets:
         - type: s3
           endpoint: "{{ env_var('CELLAR_HOST', '') or 'cellar-c2.services.clever-cloud.com' }}"
