@@ -1,0 +1,20 @@
+version: 2
+
+models:
+  - name: int_dim_taxon
+    description: "Table  des concepts taxonomiques Species+, pour les noms de taxon accepté (A)"
+    columns:
+      - name: taxon_id
+        description: "Identifiant unique du concept taxonomique Species+. Elle est considéré aussi comme la clé primaire.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : 23, 24, 39426."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: nom_norm
+        description: "Nom scientifique complet du taxon standardisé.
+        Type : chaîne de caractères (VARCHAR), 255 caractères maximum.
+        Exemple : animalia, annelida."
+        data_tests:
+          - not_null
