@@ -1,0 +1,26 @@
+version: 2
+
+models:
+  - name: int_dim_common_names
+    description: "Noms communs (vernaculaires) des espèces dans la langue française
+    Les noms communs ne sont fournis que pour les noms acceptés (name_status = A), pas pour les synonymes."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - nom_français_norm
+              - taxon_concept_id
+    columns:
+      - name: taxon_concept_id
+        description: "Identifiant unique du concept taxonomique Species+.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : 23, 24, 39426."
+        data_tests:
+          - not_null
+
+      - name: nom_français_norm
+        description: "Nom commun (vernaculaire) du taxon standardisé.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : animaux, insectes"
+        data_tests:
+          - not_null
