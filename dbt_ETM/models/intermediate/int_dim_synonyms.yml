@@ -1,0 +1,43 @@
+version: 2
+
+models:
+  - name: int_dim_synonyms
+    description: "Liste des synonymes standardisé (uniquement pour les noms acceptés, c’est-à-dire lorsque name_status == A).
+    Les champs full_name, author_year et rank respectent les mêmes contraintes de longueur que les propriétés correspondantes du concept taxonomique principal."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - taxon_concept_id
+              - id
+    columns:
+      - name: id
+        description: "Identifiant du synonyme.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple: 37341, 66948"
+        data_tests:
+          - not_null
+
+      - name: taxon_concept_id
+        description: "Identifiant unique du concept taxonomique Species+
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : 23, 24, 39426."
+        data_tests:
+          - not_null
+
+      - name: synonym_norm
+        description: "Nom scientifique synonymique standardisé.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple :  accipitridae hybrid,  helicolestes hamatus"
+        data_tests:
+          - not_null
+
+      - name: rank
+        description: "Rang taxonomique du synonyme.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : FAMILY, GENUS"
+        data_tests:
+          - not_null
+          - accepted_values:
+                arguments:
+                  values: [ 'FAMILY', 'GENUS', 'SPECIES', 'SUBSPECIES', 'VARIETY' ]
