@@ -296,6 +296,13 @@ aux sources. Pour le mettre à jour, modifiez le fichier concerné et déposez s
 nouvelle version au même emplacement. dbt lit ces fichiers lors de la
 reconstruction de la base.
 
+Les contours cartographiques proviennent du GeoJSON GISCO Eurostat
+`CNTR_RG_20M_2024_4326.geojson`, également placé dans
+`extract/depot_manuel/ref_country`. Le modèle `raw_referentiel_pays_europe`
+expose un point représentatif `latitude`/`longitude` et, lorsque disponible,
+le contour `geojson_geometry` du pays. Ces colonnes peuvent être utilisées pour
+les visualisations cartographiques dans Metabase.
+
 ### Utilisation de dbt
 
 Il faut toujours être dans le dossier `dbt_ETM` pour lancer les commandes `dbt` directement (ou utiliser `make dbt-*` depuis la racine).

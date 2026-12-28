@@ -1,10 +1,16 @@
 SELECT
-    code_referentiel,
-    lbl_referentiel,
-    code_eurostat,
-    lbl_eurostat,
-    code_cites,
-    lbl_cites,
-    en_europe,
-    remarque
-FROM {{ source('src_ref_country', 'referentiel_pays_europe') }}
+    countries.code_referentiel,
+    countries.lbl_referentiel,
+    countries.code_eurostat,
+    countries.lbl_eurostat,
+    countries.code_cites,
+    countries.lbl_cites,
+    countries.en_europe,
+    countries.remarque,
+    cartographie.latitude,
+    cartographie.longitude,
+    cartographie.geojson_geometry
+FROM {{ source('src_ref_country', 'referentiel_pays_europe') }} AS countries
+LEFT JOIN {{ ref('raw_pays_cartographie') }} AS cartographie
+    ON
+        countries.code_referentiel = cartographie.code_referentiel

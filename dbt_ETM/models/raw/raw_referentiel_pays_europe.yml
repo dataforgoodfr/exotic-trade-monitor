@@ -36,3 +36,13 @@ models:
                 values: ['oui']
       - name: remarque
         description: Note concernant le périmètre ou la correspondance du pays.
+      - name: latitude
+        description: Latitude du point représentatif du pays en EPSG 4326.
+        data_tests:
+          - not_null
+      - name: longitude
+        description: Longitude du point représentatif du pays en EPSG 4326.
+        data_tests:
+          - not_null
+      - name: geojson_geometry
+        description: Contour MultiPolygon du pays au format GeoJSON, NULL pour le Kosovo faute de géométrie GISCO.

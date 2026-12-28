@@ -1,0 +1,29 @@
+version: 2
+
+models:
+  - name: raw_pays_cartographie
+    description: "Cartographie des pays du référentiel : centroïde, coordonnées et contour GeoJSON provenant de GISCO Eurostat."
+    columns:
+      - name: code_referentiel
+        description: Code canonique du référentiel géographique.
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments:
+                to: ref('raw_referentiel_pays_europe')
+                field: code_referentiel
+      - name: code_gisco
+        description: Code GISCO source, NULL pour le point manuel du Kosovo.
+      - name: nom_gisco
+        description: Nom anglais du pays dans GISCO.
+      - name: longitude
+        description: Longitude du centroïde représentatif en EPSG 4326.
+        data_tests:
+          - not_null
+      - name: latitude
+        description: Latitude du centroïde représentatif en EPSG 4326.
+        data_tests:
+          - not_null
+      - name: geojson_geometry
+        description: Géométrie MultiPolygon du pays au format GeoJSON, NULL si aucune géométrie GISCO n'est disponible.
