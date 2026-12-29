@@ -32,4 +32,4 @@ SELECT
     "HostOriginal" AS host_original,
     "PathogenOriginal" AS pathogen_original,
     "DetectionMethodOriginal" AS detection_method_original
-FROM {{ source('src_clover_bacteria_associations', 'clover_bacteria_associations') }}
+FROM {{ source('src_clover', 'clover_bacteria_associations') }}
