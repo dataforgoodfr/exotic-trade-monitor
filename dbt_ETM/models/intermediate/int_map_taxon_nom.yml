@@ -1,0 +1,39 @@
+version: 2
+
+models:
+  - name: int_map_taxon_nom
+    description: "Table des noms acceptés, des synonymes et des noms communs en français."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - taxon_id
+              - nom
+              - type_nom
+    columns:
+      - name: taxon_id
+        description: "Identifiant du nom accepté.
+        Type: chaîne de caractères (VARCHAR).
+        Exemple: 68369, 98245."
+        data_tests:
+          - not_null
+
+      - name: nom
+        description: "Nom scientifique complet ou nom commun du taxon standardisé.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : animalia, annelida."
+        data_tests:
+          - not_null
+
+      - name: type_nom
+        description: "Correspondance de la source du nom.
+        Type : chaîne de caractères (VARCHAR).
+        Exemples : nom scientifique accepté, synonyme."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [ 'nom_scientifique_accepte',
+                          'synonyme',
+                          'nom_commun_francais',
+                          'nom_scientifique_secondaire_accepte']
