@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "metabase/**"
+      - "!metabase/README.md"
       - ".github/workflows/metabase.yaml"
 
 permissions:
