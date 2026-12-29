@@ -16,8 +16,8 @@ sources:
           external_location: >
             read_csv('input_sources/clover/last_version/CLOVER_1.0_HelminthProtozoaFungi_AssociationsFlatFile.csv',
             all_varchar=true, nullstr='NA', encoding='CP1252')
-      - name: clover_viruses_associations
-        identifier: clover_viruses_associations
+      - name: clover_virus_associations
+        identifier: clover_virus_associations
         meta:
           external_location: >
             read_csv('input_sources/clover/last_version/CLOVER_1.0_Viruses_AssociationsFlatFile.csv',

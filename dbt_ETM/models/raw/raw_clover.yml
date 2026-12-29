@@ -1,0 +1,113 @@
+version: 2
+
+models:
+  - name: raw_clover_bacteria_associations
+    description: Table brute issue de la base de données CLOVER répertoriant les associations
+      hôtes-pathogènes pour les bactéries et rickettsies (PathogenType = 'bacteria/rickettsia').
+    columns: &clover_columns
+      - name: assoc_id
+        description: "Identifiant unique de l'association."
+        data_tests:
+          - unique
+          - not_null
+      - name: host_name
+        description: "Espèce hôte."
+      - name: host_class
+        description: "Classe taxonomique de l'hôte."
+      - name: host_order
+        description: "Ordre taxonomique de l'hôte."
+      - name: host_family
+        description: "Famille taxonomique de l'hôte."
+      - name: host_genus
+        description: "Genre taxonomique de l'hôte."
+      - name: host_tax_id
+        description: "Identifiant taxonomique NCBI (taxid) de l'hôte."
+      - name: host_ncbi_resolved
+        description: "Indique si l'hôte a été associé avec succès à une entrée dans la base NCBI Taxonomy (TRUE/FALSE)."
+        data_tests:
+          - accepted_values:
+              values: ['TRUE', 'FALSE'] #remplacer par [true, false] si convert bool
+      - name: pathogen
+        description: "Nom harmonisé du pathogène."
+      - name: pathogen_type
+        description: "Type de pathogène (bactérie/rickettsie, virus, helminthe, protozoaire, champignon, autre)"
+        data_tests:
+          - accepted_values:
+              values:  ['bacteria/rickettsia', 'virus', 'helminth', 'protozoa', 'fungi', 'others']
+      - name: pathogen_class
+        description: "Classe taxonomique du pathogène."
+      - name: pathogen_order
+        description: "Ordre taxonomique du pathogène."
+      - name: pathogen_family
+        description: "Famille taxonomique du pathogène."
+      - name: pathogen_genus
+        description: "Genre taxonomique du pathogène."
+      - name: pathogen_tax_id
+        description: "Identifiant taxonomique NCBI (taxid) du pathogène."
+      - name: pathogen_ncbi_resolved
+        description: "Indique si le pathogène a été associé avec succès à une entrée dans la base de données NCBI Taxonomy (TRUE/FALSE)."
+        data_tests:
+          - accepted_values:
+              values: ['TRUE', 'FALSE'] #remplacer par [true, false] si convert bool
+      - name: ictv_ratified
+        description: "Indique si l'espèce virale est ratifiée par l'ICTV (TRUE/FALSE)."
+        data_tests:
+          - accepted_values:
+              values: ['TRUE', 'FALSE'] #remplacer par [true, false] si convert bool
+      - name: publication_year
+        description: "Année de publication de l'association dans la littérature scientifique (si applicable et connue)"
+      - name: release_year
+        description: "Année de signalement de l'enregistrement de l'association dans la base de données NCBI Nucleotide (si applicable)"
+      - name: reference_text
+        description: "Description textuelle de la référence source, transférée mot pour mot depuis la base de données d'origine."
+      - name: pmid
+        description: "Identifiant PubMed (PMID) si la source principale est référencée dans PubMed."
+      - name: ncbi_accession
+        description: "Numéro d'accession NCBI Nucleotide si la source principale est NCBI Nucleotide."
+      - name: database_name
+        description: "Nom de la base de données source."
+      - name: database_version
+        description: "Version de la base de données source consultée pour CLOVER."
+      - name: database_doi
+        description: "DOI (identifiant d'objet numérique) de la version de la base de données source."
+      - name: detection_method
+        description: "Méthode de détection réconciliée et harmonisée selon un système de classification standardisé."
+      - name: detection_not_specified
+        description: "Indicateur booléen (TRUE/FALSE) signalant une méthode de détection non spécifiée."
+        data_tests:
+          - accepted_values:
+              values: ['TRUE', 'FALSE'] #remplacer par [true, false] si convert bool
+      - name: detection_serology
+        description: "Indicateur booléen (TRUE/FALSE) signalant une détection par sérologie."
+        data_tests:
+          - accepted_values:
+              values: ['TRUE', 'FALSE'] #remplacer par [true, false] si convert bool
+      - name: detection_genetic
+        description: "Indicateur booléen (TRUE/FALSE) signalant une détection par méthode génétique."
+        data_tests:
+          - accepted_values:
+              values: ['TRUE', 'FALSE'] #remplacer par [true, false] si convert bool
+      - name: detection_isolation
+        description: "Indicateur booléen (TRUE/FALSE) signalant une détection par isolement."
+        data_tests:
+          - accepted_values:
+              values: ['TRUE', 'FALSE'] #remplacer par [true, false] si convert bool
+      - name: host_original
+        description: "Nom de l'espèce hôte tel que répertorié initialement dans la base de données source."
+      - name: pathogen_original
+        description: "Nom de l'espèce du pathogène tel que répertorié initialement dans la base de données source."
+      - name: detection_method_original
+        description: "Méthode de détection telle que décrite initialement dans la base de données source."
+
+  - name: raw_clover_helminth_protozoa_fungi_associations
+    description: >
+      Table brute issue de la base de données CLOVER regroupant les associations
+      hôtes-pathogènes pour les parasites eucaryotes : helminthes, protozoaires et champignons
+      (PathogenType IN ('helminth', 'protozoa', 'fungi')).
+    columns: *clover_columns
+
+  - name: raw_clover_virus_associations
+    description: >
+      Table brute issue de la base de données CLOVER répertoriant les associations
+      hôtes-pathogènes pour les virus (PathogenType = 'virus'), incluant le statut de ratification ICTV.
+    columns: *clover_columns
