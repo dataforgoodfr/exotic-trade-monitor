@@ -1,0 +1,33 @@
+version: 2
+
+models:
+  - name: int_dim_accepted_names
+    description: "Noms acceptés associés aux concepts taxonomiques Species+. Table de correspondance rattachant les
+    noms scientifiques secondaires ou reclassés au nom officiel reconnu."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - taxon_concept_id
+              - id
+    columns:
+      - name: id
+        description: "Identifiant du nom accepté.
+        Type: chaîne de caractères (VARCHAR).
+        Exemple: 68369, 98245."
+        data_tests:
+          - not_null
+
+      - name: taxon_concept_id
+        description: "Identifiant unique du concept taxonomique Species+. Elle est considéré aussi comme la clé primaire.
+        Type : chaîne de caractères (VARCHAR).
+        Exemple : 23, 24, 39426."
+        data_tests:
+          - not_null
+
+      - name: nom_secondaire_norm
+        description: "Nom scientifique complet du taxon standardisé.
+        Type : chaîne de caractères (VARCHAR).
+        Exemples : Actinopteri, Rhinopristiformes."
+        data_tests:
+          - not_null
