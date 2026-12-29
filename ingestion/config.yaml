@@ -6,6 +6,7 @@ cellar: # stockage S3 Clever Cloud (ingestion/storage.py)
   endpoint_url: https://cellar-c2.services.clever-cloud.com
   region: par
   bucket: extract
+  archive_max_versions: 3
 
 iucn:
   base_url: https://api.iucnredlist.org/api/v4
