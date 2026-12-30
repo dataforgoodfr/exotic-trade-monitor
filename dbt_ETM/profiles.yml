@@ -6,6 +6,7 @@ dbt_ETM:
       threads: 4
       extensions:
         - httpfs
+        - spatial
         - encodings
       secrets:
         - type: s3
