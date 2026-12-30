@@ -1,0 +1,78 @@
+version: 2
+
+models:
+  - name: int_clover_associations
+    description: >
+      Union des trois modèles raw CLOVER (bactéries ; helminthes, protozoaires
+      et champignons ; virus). Une ligne par signalement d'une association
+      hôte-pathogène.
+    columns:
+      - name: assoc_id
+        description: '{{ doc("clover_assoc_id") }}'
+        data_tests:
+          - unique
+          - not_null
+      - name: host_name
+        description: '{{ doc("clover_host_name") }}'
+      - name: host_class
+        description: '{{ doc("clover_host_class") }}'
+      - name: host_order
+        description: '{{ doc("clover_host_order") }}'
+      - name: host_family
+        description: '{{ doc("clover_host_family") }}'
+      - name: host_genus
+        description: '{{ doc("clover_host_genus") }}'
+      - name: host_tax_id
+        description: '{{ doc("clover_host_tax_id") }}'
+      - name: host_ncbi_resolved
+        description: '{{ doc("clover_host_ncbi_resolved") }}'
+      - name: pathogen
+        description: '{{ doc("clover_pathogen") }}'
+      - name: pathogen_type
+        description: '{{ doc("clover_pathogen_type") }}'
+      - name: pathogen_class
+        description: '{{ doc("clover_pathogen_class") }}'
+      - name: pathogen_order
+        description: '{{ doc("clover_pathogen_order") }}'
+      - name: pathogen_family
+        description: '{{ doc("clover_pathogen_family") }}'
+      - name: pathogen_genus
+        description: '{{ doc("clover_pathogen_genus") }}'
+      - name: pathogen_tax_id
+        description: '{{ doc("clover_pathogen_tax_id") }}'
+      - name: pathogen_ncbi_resolved
+        description: '{{ doc("clover_pathogen_ncbi_resolved") }}'
+      - name: ictv_ratified
+        description: '{{ doc("clover_ictv_ratified") }}'
+      - name: publication_year
+        description: '{{ doc("clover_publication_year") }}'
+      - name: release_year
+        description: '{{ doc("clover_release_year") }}'
+      - name: reference_text
+        description: '{{ doc("clover_reference_text") }}'
+      - name: pmid
+        description: '{{ doc("clover_pmid") }}'
+      - name: ncbi_accession
+        description: '{{ doc("clover_ncbi_accession") }}'
+      - name: database_name
+        description: '{{ doc("clover_database_name") }}'
+      - name: database_version
+        description: '{{ doc("clover_database_version") }}'
+      - name: database_doi
+        description: '{{ doc("clover_database_doi") }}'
+      - name: detection_method
+        description: '{{ doc("clover_detection_method") }}'
+      - name: detection_not_specified
+        description: '{{ doc("clover_detection_not_specified") }}'
+      - name: detection_serology
+        description: '{{ doc("clover_detection_serology") }}'
+      - name: detection_genetic
+        description: '{{ doc("clover_detection_genetic") }}'
+      - name: detection_isolation
+        description: '{{ doc("clover_detection_isolation") }}'
+      - name: host_original
+        description: '{{ doc("clover_host_original") }}'
+      - name: pathogen_original
+        description: '{{ doc("clover_pathogen_original") }}'
+      - name: detection_method_original
+        description: '{{ doc("clover_detection_method_original") }}'

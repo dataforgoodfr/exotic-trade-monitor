@@ -6,98 +6,98 @@ models:
       hôtes-pathogènes pour les bactéries et rickettsies (PathogenType = 'bacteria/rickettsia').
     columns: &clover_columns
       - name: assoc_id
-        description: "Identifiant unique de l'association."
+        description: '{{ doc("clover_assoc_id") }}'
         data_tests:
           - unique
           - not_null
       - name: host_name
-        description: "Espèce hôte."
+        description: '{{ doc("clover_host_name") }}'
       - name: host_class
-        description: "Classe taxonomique de l'hôte."
+        description: '{{ doc("clover_host_class") }}'
       - name: host_order
-        description: "Ordre taxonomique de l'hôte."
+        description: '{{ doc("clover_host_order") }}'
       - name: host_family
-        description: "Famille taxonomique de l'hôte."
+        description: '{{ doc("clover_host_family") }}'
       - name: host_genus
-        description: "Genre taxonomique de l'hôte."
+        description: '{{ doc("clover_host_genus") }}'
       - name: host_tax_id
-        description: "Identifiant taxonomique NCBI (taxid) de l'hôte."
+        description: '{{ doc("clover_host_tax_id") }}'
       - name: host_ncbi_resolved
-        description: "Indique si l'hôte a été associé avec succès à une entrée dans la base NCBI Taxonomy (TRUE/FALSE)."
+        description: '{{ doc("clover_host_ncbi_resolved") }}'
         data_tests:
           - accepted_values:
-              values: ['TRUE', 'FALSE'] #remplacer par [true, false] si convert bool
+              values: [true, false]
       - name: pathogen
-        description: "Nom harmonisé du pathogène."
+        description: '{{ doc("clover_pathogen") }}'
       - name: pathogen_type
-        description: "Type de pathogène (bactérie/rickettsie, virus, helminthe, protozoaire, champignon, autre)"
+        description: '{{ doc("clover_pathogen_type") }}'
         data_tests:
           - accepted_values:
               values:  ['bacteria/rickettsia', 'virus', 'helminth', 'protozoa', 'fungi', 'others']
       - name: pathogen_class
-        description: "Classe taxonomique du pathogène."
+        description: '{{ doc("clover_pathogen_class") }}'
       - name: pathogen_order
-        description: "Ordre taxonomique du pathogène."
+        description: '{{ doc("clover_pathogen_order") }}'
       - name: pathogen_family
-        description: "Famille taxonomique du pathogène."
+        description: '{{ doc("clover_pathogen_family") }}'
       - name: pathogen_genus
-        description: "Genre taxonomique du pathogène."
+        description: '{{ doc("clover_pathogen_genus") }}'
       - name: pathogen_tax_id
-        description: "Identifiant taxonomique NCBI (taxid) du pathogène."
+        description: '{{ doc("clover_pathogen_tax_id") }}'
       - name: pathogen_ncbi_resolved
-        description: "Indique si le pathogène a été associé avec succès à une entrée dans la base de données NCBI Taxonomy (TRUE/FALSE)."
+        description: '{{ doc("clover_pathogen_ncbi_resolved") }}'
         data_tests:
           - accepted_values:
-              values: ['TRUE', 'FALSE'] #remplacer par [true, false] si convert bool
+              values: [true, false]
       - name: ictv_ratified
-        description: "Indique si l'espèce virale est ratifiée par l'ICTV (TRUE/FALSE)."
+        description: '{{ doc("clover_ictv_ratified") }}'
         data_tests:
           - accepted_values:
-              values: ['TRUE', 'FALSE'] #remplacer par [true, false] si convert bool
+              values: [true, false]
       - name: publication_year
-        description: "Année de publication de l'association dans la littérature scientifique (si applicable et connue)"
+        description: '{{ doc("clover_publication_year") }}'
       - name: release_year
-        description: "Année de signalement de l'enregistrement de l'association dans la base de données NCBI Nucleotide (si applicable)"
+        description: '{{ doc("clover_release_year") }}'
       - name: reference_text
-        description: "Description textuelle de la référence source, transférée mot pour mot depuis la base de données d'origine."
+        description: '{{ doc("clover_reference_text") }}'
       - name: pmid
-        description: "Identifiant PubMed (PMID) si la source principale est référencée dans PubMed."
+        description: '{{ doc("clover_pmid") }}'
       - name: ncbi_accession
-        description: "Numéro d'accession NCBI Nucleotide si la source principale est NCBI Nucleotide."
+        description: '{{ doc("clover_ncbi_accession") }}'
       - name: database_name
-        description: "Nom de la base de données source."
+        description: '{{ doc("clover_database_name") }}'
       - name: database_version
-        description: "Version de la base de données source consultée pour CLOVER."
+        description: '{{ doc("clover_database_version") }}'
       - name: database_doi
-        description: "DOI (identifiant d'objet numérique) de la version de la base de données source."
+        description: '{{ doc("clover_database_doi") }}'
       - name: detection_method
-        description: "Méthode de détection réconciliée et harmonisée selon un système de classification standardisé."
+        description: '{{ doc("clover_detection_method") }}'
       - name: detection_not_specified
-        description: "Indicateur booléen (TRUE/FALSE) signalant une méthode de détection non spécifiée."
+        description: '{{ doc("clover_detection_not_specified") }}'
         data_tests:
           - accepted_values:
-              values: ['TRUE', 'FALSE'] #remplacer par [true, false] si convert bool
+              values: [true, false]
       - name: detection_serology
-        description: "Indicateur booléen (TRUE/FALSE) signalant une détection par sérologie."
+        description: '{{ doc("clover_detection_serology") }}'
         data_tests:
           - accepted_values:
-              values: ['TRUE', 'FALSE'] #remplacer par [true, false] si convert bool
+              values: [true, false]
       - name: detection_genetic
-        description: "Indicateur booléen (TRUE/FALSE) signalant une détection par méthode génétique."
+        description: '{{ doc("clover_detection_genetic") }}'
         data_tests:
           - accepted_values:
-              values: ['TRUE', 'FALSE'] #remplacer par [true, false] si convert bool
+              values: [true, false]
       - name: detection_isolation
-        description: "Indicateur booléen (TRUE/FALSE) signalant une détection par isolement."
+        description: '{{ doc("clover_detection_isolation") }}'
         data_tests:
           - accepted_values:
-              values: ['TRUE', 'FALSE'] #remplacer par [true, false] si convert bool
+              values: [true, false]
       - name: host_original
-        description: "Nom de l'espèce hôte tel que répertorié initialement dans la base de données source."
+        description: '{{ doc("clover_host_original") }}'
       - name: pathogen_original
-        description: "Nom de l'espèce du pathogène tel que répertorié initialement dans la base de données source."
+        description: '{{ doc("clover_pathogen_original") }}'
       - name: detection_method_original
-        description: "Méthode de détection telle que décrite initialement dans la base de données source."
+        description: '{{ doc("clover_detection_method_original") }}'
 
   - name: raw_clover_helminth_protozoa_fungi_associations
     description: >
