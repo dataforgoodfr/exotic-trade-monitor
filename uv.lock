@@ -23,7 +23,6 @@ dependencies = [
     { name = "pyjstat" },
     { name = "python-dotenv" },
     { name = "pyyaml" },
-    { name = "requests" },
     { name = "tqdm" },
 ]
 
@@ -68,7 +67,6 @@ requires-dist = [
     { name = "pyjstat", specifier = ">=2.4.0" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
     { name = "pyyaml", specifier = ">=6.0.3" },
-    { name = "requests", specifier = ">=2.32.3" },
     { name = "tqdm", specifier = ">=4.70.1" },
 ]
 

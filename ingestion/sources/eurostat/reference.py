@@ -30,9 +30,9 @@ def pays_dans_ue(reporter: str, period: str) -> bool | None:
 def available_reporters(dataset: EurostatDatasetConfig) -> list[str]:
     """Découvre les pays/territoires déclarants, sans agrégats UE/zone euro."""
     url = f"{CONFIG.eurostat.api_root}/sdmx/2.1/contentconstraint/ESTAT/{dataset.code}"
-    with request_get(url) as response:
-        # Source HTTPS fixe ; ElementTree ne résout pas les entités externes.
-        root = ET.fromstring(response.content)  # nosec B314
+    response = request_get(url)
+    # Source HTTPS fixe ; ElementTree ne résout pas les entités externes.
+    root = ET.fromstring(response.content)  # nosec B314
     keys = root.findall(".//{*}KeyValue[@id='reporter']")
     codes = {value.text for key in keys for value in key.findall("{*}Value")}
     countries = sorted(
@@ -54,13 +54,11 @@ def load_supplementary_units(
     references = []
     for path in ["CLASSIFICATIONS/ENGLISH/CN.txt", "RELATIONS/CN8-SUPPL_UNIT.txt"]:
         rows = {}
-        with request_get(CONFIG.eurostat.reference_url + path) as response:
-            # Les fichiers officiels sont tabulés, sans en-tête, encodés en Latin-1.
-            records = list(
-                csv.reader(
-                    response.content.decode("latin1").splitlines(), delimiter="\t"
-                )
-            )
+        response = request_get(CONFIG.eurostat.reference_url + path)
+        # Les fichiers officiels sont tabulés, sans en-tête, encodés en Latin-1.
+        records = list(
+            csv.reader(response.content.decode("latin1").splitlines(), delimiter="\t")
+        )
         if not records or any(len(row) != 4 for row in records):
             raise ValueError(f"Référentiel Eurostat vide ou invalide : {path}")
         for row in records:

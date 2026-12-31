@@ -34,11 +34,10 @@ def fetch_comext_data(
         "indicators": indicator,
     }
     url = f"{CONFIG.eurostat.api_root}/statistics/1.0/data/{dataset.code}"
-    with request_get(url, params) as response:
-        data = response.json()
-        if metrics is not None:
-            metrics["response_bytes"] = len(response.content)
-        return data
+    response = request_get(url, params)
+    if metrics is not None:
+        metrics["response_bytes"] = len(response.content)
+    return response.json()
 
 
 def parse_jsonstat(

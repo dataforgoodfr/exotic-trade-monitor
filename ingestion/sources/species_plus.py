@@ -5,10 +5,11 @@ import shutil
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pandas as pd
-import requests
 
 from ingestion.config import CONFIG, SETTINGS, logger
+from ingestion.http_client import get_with_retry
 
 # ---------------------------------------------------------
 # PARAMÈTRES (ingestion/config.yaml, instance partagée de config.py)
@@ -125,27 +126,20 @@ def download_archive() -> bytes:
 
     logger.info("Appel de l'API Species+ : obtention de l'url de téléchargement")
     try:
-        response = requests.get(
+        response = get_with_retry(
             CONFIG.species_plus_download_latest_url,
             headers=headers,
             params=params,
             timeout=CONFIG.species_plus.timeout_seconds,
         )
-        response.raise_for_status()  # arrête tout si l'appel à l'API a échoué
-    except requests.exceptions.SSLError as exc:
-        logger.error("Erreur SSL : %s", exc)
-        raise
-    except requests.exceptions.ConnectionError as exc:
-        logger.error("Erreur de connexion : %s", exc)
-        raise
-    except requests.exceptions.Timeout as exc:
+    except httpx.TimeoutException as exc:
         logger.error("Timeout : %s", exc)
         raise
-    except requests.exceptions.HTTPError as exc:
+    except httpx.HTTPStatusError as exc:
         logger.error("Erreur HTTP : %s", exc)
         raise
-    except requests.exceptions.RequestException as exc:
-        logger.error("Autre erreur de requête : %s", exc)
+    except httpx.RequestError as exc:  # connexion, SSL, redirections...
+        logger.error("Erreur de requête : %s", exc)
         raise
 
     size_mib = len(response.content) / (1024 * 1024)

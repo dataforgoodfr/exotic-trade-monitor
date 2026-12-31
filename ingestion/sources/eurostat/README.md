@@ -171,7 +171,7 @@ Le package `ingestion.sources.eurostat` répartit la collecte par responsabilit�
 | Fichier | Rôle |
 | --- | --- |
 | [constants.py](constants.py) | Calcul des périodes et référentiel des adhésions à l’UE. |
-| [http.py](http.py) | Requêtes HTTP et délais de reprise. |
+| [http.py](http.py) | Appels HTTP Eurostat, avec le client commun [http_client.py](../../http_client.py). |
 | [reference.py](reference.py) | Préfixes produits, déclarants disponibles, appartenance à l’UE et unités complémentaires. |
 | [api.py](api.py) | Requêtes Comext et conversion JSON-stat. |
 | [bulk.py](bulk.py) | Lecture des archives 7z et collecte mensuelle NC8. |

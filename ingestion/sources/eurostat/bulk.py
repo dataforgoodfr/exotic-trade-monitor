@@ -69,14 +69,10 @@ def run_bulk_dataset(dataset: EurostatDatasetConfig) -> None:
     Toute erreur avant l'export préserve le CSV précédent de ce jeu.
     """
     directory = CONFIG.eurostat.bulk_root + dataset.bulk_directory
-    with request_get(CONFIG.eurostat.files_url, {"dir": directory}) as response:
-        months = sorted(
-            set(
-                re.findall(
-                    re.escape(dataset.bulk_prefix) + r"(\d{6})\.7z", response.text
-                )
-            )
-        )
+    response = request_get(CONFIG.eurostat.files_url, {"dir": directory})
+    months = sorted(
+        set(re.findall(re.escape(dataset.bulk_prefix) + r"(\d{6})\.7z", response.text))
+    )
     periods = {
         period.replace("-", "")
         for period in compute_periods(CONFIG.eurostat.freq, CONFIG.eurostat.start_year)
@@ -88,8 +84,8 @@ def run_bulk_dataset(dataset: EurostatDatasetConfig) -> None:
     extracted_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     for month in months:
         filename = f"{directory}/{dataset.bulk_prefix}{month}.7z"
-        with request_get(CONFIG.eurostat.files_url, {"file": filename}) as response:
-            df = read_bulk_nc8(response.content, dataset)
+        response = request_get(CONFIG.eurostat.files_url, {"file": filename})
+        df = read_bulk_nc8(response.content, dataset)
         logger.info(
             f"[Ingestion-Eurostat] {dataset.code} {month} : {len(df)} lignes NC8"
         )

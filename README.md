@@ -150,6 +150,8 @@ Pour ajouter une nouvelle source de données (aucune modification des workflows 
        return OUTPUT_DIR
    ```
 
+   Pour les appels HTTP, utiliser `get_with_retry` (`ingestion/http_client.py`) : il retente les erreurs réseau et les statuts temporaires (429, 500, 502, 503, 504) et suit les redirections.
+
 2. **Enregistrer la source** dans `ingestion/sources/__init__.py` dans le registre unique `SOURCES` :
 
    ```python
