@@ -61,8 +61,30 @@ def test_has_credentials(
     assert storage.has_credentials() is expected
 
 
+def test_upload_folder_refuse_un_dossier_vide_par_defaut(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="Aucun fichier"):
+        storage.upload_folder(tmp_path, "cites/last_version")
+
+
+def test_publish_ne_met_pas_a_jour_les_metadonnees_si_le_dossier_vide_est_autorise(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    output_dir = tmp_path / "cites" / "last_version"
+    output_dir.mkdir(parents=True)
+    fake_s3 = FakeS3Client()
+    monkeypatch.setattr(storage, "get_s3_client", lambda: fake_s3)
+    monkeypatch.setattr(storage, "CONFIG", SimpleNamespace(input_sources=tmp_path))
+
+    storage.publish(output_dir, allow_empty=True)
+
+    assert "aucun fichier" in capsys.readouterr().out
+    assert fake_s3.uploads == []
+    assert fake_s3.put_objects == []
+
+
+@pytest.mark.parametrize("allow_empty", [False, True])
 def test_publish_uploads_sorted_files_and_explicit_metadata(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, allow_empty: bool
 ) -> None:
     input_sources = tmp_path / "input_sources"
     output_dir = input_sources / "cites" / "last_version"
@@ -77,7 +99,9 @@ def test_publish_uploads_sorted_files_and_explicit_metadata(
     monkeypatch.setattr(storage, "CONFIG", SimpleNamespace(input_sources=input_sources))
     monkeypatch.setattr(storage, "CELLAR_CONFIG", SimpleNamespace(bucket="test-bucket"))
 
-    storage.publish(output_dir, load_date=datetime.date(2026, 4, 15))
+    storage.publish(
+        output_dir, load_date=datetime.date(2026, 4, 15), allow_empty=allow_empty
+    )
 
     assert fake_s3.uploads == [
         (str(output_dir / "a.csv"), "test-bucket", "cites/last_version/a.csv"),
