@@ -12,12 +12,19 @@ from ingestion.sources import cites
 MockDownload = Callable[[requests.Response | Exception], list[str]]
 
 
-def _make_zip(files: dict[str, str]) -> bytes:
+def _make_zip(files: dict[str, str], compression: int = zipfile.ZIP_STORED) -> bytes:
     buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w") as archive:
+    with zipfile.ZipFile(buffer, "w", compression) as archive:
         for name, content in files.items():
             archive.writestr(name, content)
     return buffer.getvalue()
+
+
+def _make_damaged_zip(compression: int) -> bytes:
+    """Build a zip that opens fine but whose second file can't be extracted."""
+    content = _make_zip({"a.csv": "Id\n1\n", "b.csv": "Id\n2\n"}, compression)
+    data_start = content.index(b"b.csv") + len(b"b.csv")
+    return content[:data_start] + b"\xff" + content[data_start + 1 :]
 
 
 def _make_response(content: bytes = b"", status_code: int = 200) -> requests.Response:
@@ -113,6 +120,16 @@ FAILURES = [
         _make_response(_make_zip({"readme.txt": "no data"})),
         "Aucun fichier CSV",
         id="zip-without-csv",
+    ),
+    pytest.param(
+        _make_response(_make_damaged_zip(zipfile.ZIP_STORED)),
+        "Erreur lors de l'extraction",
+        id="damaged-zip-bad-crc",
+    ),
+    pytest.param(
+        _make_response(_make_damaged_zip(zipfile.ZIP_DEFLATED)),
+        "Erreur lors de l'extraction",
+        id="damaged-zip-bad-compressed-data",
     ),
 ]
 

@@ -2,6 +2,7 @@ import io
 import logging
 import shutil
 import zipfile
+import zlib
 from pathlib import Path
 from typing import NoReturn
 
@@ -47,9 +48,12 @@ def run() -> Path:
     if not zipfile.is_zipfile(zip_bytes):
         _restore_and_raise("❌ Le fichier téléchargé n'est pas un zip valide")
 
-    # Extraction
-    with zipfile.ZipFile(zip_bytes) as zip_ref:
-        zip_ref.extractall(OUTPUT_DIR)
+    # Extraction (is_zipfile ne détecte pas un zip abîmé à l'intérieur)
+    try:
+        with zipfile.ZipFile(zip_bytes) as zip_ref:
+            zip_ref.extractall(OUTPUT_DIR)
+    except (zipfile.BadZipFile, zlib.error) as e:
+        _restore_and_raise(f"❌ Erreur lors de l'extraction du zip : {e}")
     logger.info("✅ Export terminé : %s", OUTPUT_DIR)
 
     # Compte le nombre de fichiers CSV directement dans OUTPUT_DIR
