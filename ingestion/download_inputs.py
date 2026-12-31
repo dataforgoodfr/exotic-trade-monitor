@@ -24,6 +24,7 @@ SOURCES = [
     "eurostat",
     "speciesplus",
     "iucn",
+    "clover",
 ]  # ajouter ici les nouvelles sources
 VERSION_FOLDER = "last_version"
 METADATA_FILE = "metadata.json"
