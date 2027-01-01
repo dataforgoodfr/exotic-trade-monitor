@@ -10,7 +10,7 @@ import {
   id = "postgresql_aa6563d0-2dc6-4e77-a4ef-3fed749bb55b"
 }
 
-# storage-test
+# storage_prod
 import {
   to = clevercloud_cellar.storage
   id = "cellar_2a836064-0dd7-4fc0-88ea-d727596691fc"

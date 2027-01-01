@@ -222,3 +222,6 @@ terraform.rc
 
 # vim
 *.swp
+
+#clever
+.clever.json
